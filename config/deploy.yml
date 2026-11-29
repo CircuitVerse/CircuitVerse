@@ -10,7 +10,7 @@ servers:
   web:
     hosts:
       - <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
-    cmd: ./bin/rails server -b 0.0.0.0 -p 3000
+    cmd: ./bin/thrust ./bin/rails server
     options:
       add-host: host.docker.internal:host-gateway
   sidekiq:
@@ -24,7 +24,7 @@ servers:
 proxy:
   ssl: false
   host: <%= ENV.fetch("APP_HOST", "circuitverse.org") %>
-  app_port: 3000
+  app_port: 80
   forward_headers: true
   healthcheck:
     path: /up
@@ -41,8 +41,8 @@ env:
   clear:
     RAILS_SERVE_STATIC_FILES: true
     CF_PROXY_ENABLED: true
-    WEB_CONCURRENCY: "2"
-    RAILS_MAX_THREADS: "3"
+    WEB_CONCURRENCY: auto
+    RAILS_MAX_THREADS: "5"
     REDIS_URL: <%= ENV.fetch("REDIS_URL", "redis://circuitverse-redis:6379/0") %>
     AWS_REGION: 'ap-south-1'
     AWS_REGION_SES: 'ap-south-1'
@@ -50,6 +50,7 @@ env:
     AWS_S3_REGION: 'ap-south-1'
     AWS_S3_BUCKET_NAME: <%= ENV.fetch("AWS_S3_BUCKET_NAME", "circuitverse-images-prod") %>
   secret:
+    - KAMAL_REGISTRY_PASSWORD
     - RAILS_MASTER_KEY
     - POSTGRES_URL
     - AWS_S3_ACCESS_KEY_ID
@@ -88,8 +89,14 @@ builder:
   arch: amd64
   dockerfile: Dockerfile.production
 
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
+
 # Retain old assets for seamless zero-downtime rolling deploys
-asset_path: /usr/src/app/public/assets
+asset_path: /rails/public/assets
 
 accessories:
   database:
@@ -100,10 +107,21 @@ accessories:
       clear:
         POSTGRES_USER: <%= ENV.fetch("POSTGRES_USER", "postgres") %>
         POSTGRES_DB: <%= ENV.fetch("POSTGRES_DB", "circuitverse_production") %>
-        POSTGRES_SHARED_BUFFERS: "2GB"
-        POSTGRES_WORK_MEM: "16MB"
-        POSTGRES_EFFECTIVE_CACHE_SIZE: "6GB"
+        POSTGRES_SHARED_BUFFERS: "1GB"
+        POSTGRES_WORK_MEM: "4MB"
+        POSTGRES_EFFECTIVE_CACHE_SIZE: "3GB"
         POSTGRES_MAX_CONNECTIONS: "100"
+        POSTGRES_MAINTENANCE_WORK_MEM: "256MB"
+        POSTGRES_RANDOM_PAGE_COST: "1.1"
+        POSTGRES_EFFECTIVE_IO_CONCURRENCY: "200"
+        POSTGRES_CHECKPOINT_COMPLETION_TARGET: "0.9"
+        POSTGRES_MAX_WAL_SIZE: "2GB"
+        POSTGRES_MIN_WAL_SIZE: "512MB"
+        POSTGRES_WAL_BUFFERS: "16MB"
+        POSTGRES_AUTOVACUUM_VACUUM_SCALE_FACTOR: "0.05"
+        POSTGRES_AUTOVACUUM_ANALYZE_SCALE_FACTOR: "0.05"
+        POSTGRES_AUTOVACUUM_MAX_WORKERS: "2"
+        POSTGRES_AUTOVACUUM_NAPTIME: "30s"
       secret:
         - POSTGRES_PASSWORD
     directories:
@@ -115,11 +133,27 @@ accessories:
     image: redis:8-alpine
     host: <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
     port: "127.0.0.1:6379:6379"
-    cmd: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --save "900 1" --save "300 10"
+    cmd: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru --save "900 1" --save "300 10"
     directories:
       - data:/data
     options:
       network-alias: redis
+
+  thruster:
+    image: ghcr.io/basecamp/thruster:latest
+    host: <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
+    port: "127.0.0.1:80:80"
+    env:
+      clear:
+        THRUSTER_UPSTREAM: "http://web:3000"
+        THRUSTER_STATIC: "/rails/public"
+        THRUSTER_GZIP: "true"
+        THRUSTER_BROTLI: "true"
+        THRUSTER_WORKERS: "auto"
+    options:
+      network-alias: thruster
+    depends_on:
+      - web
 
   backup:
     image: docker:24-alpine
