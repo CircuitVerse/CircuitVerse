@@ -9,7 +9,7 @@
       window.isUserLoggedIn = <%= user_signed_in? %>;
       window.embed = false;
     </script>
-    <script type="module" src="/simulator-v0/simulator-v0.js"></script>
+    <script type="module" src="/simulator-v0/simulator-v0.js?v=<%= ENV['GIT_SHA'] %>"></script>
 
   </head>
   <body>

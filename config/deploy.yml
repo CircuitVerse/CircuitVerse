@@ -43,6 +43,7 @@ env:
     CF_PROXY_ENABLED: true
     WEB_CONCURRENCY: "2"
     RAILS_MAX_THREADS: "3"
+    GIT_SHA: <%= ENV.fetch("KAMAL_VERSION", "unknown") %>
     REDIS_URL: <%= ENV.fetch("REDIS_URL", "redis://circuitverse-redis:6379/0") %>
     AWS_REGION: 'ap-south-1'
     AWS_REGION_SES: 'ap-south-1'
