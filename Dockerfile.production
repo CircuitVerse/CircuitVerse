@@ -53,17 +53,18 @@ RUN npm install --ignore-scripts
 COPY cv-frontend-vue/ ./
 
 # Create the target directory structure
-RUN mkdir -p /output/simulatorvue
+RUN mkdir -p /output/simulatorvue/v0 /output/simulatorvue/v1
 
 # Set environment to ensure consistent build output
 ENV DESKTOP_MODE=false
 
-# Build Vue simualtor
-RUN npm run build
+# Build Vue simulator v0 with correct base path
+RUN VITE_SIM_VERSION=v0 VITE_BASE=/simulator-v0/ npx vite build && \
+    cp -r dist/simulatorvue/v0/* /output/simulatorvue/v0/
 
-# Copy built files to a known location (build outputs to dist/simulatorvue/<version>/)
-RUN cp -r dist/simulatorvue/* /output/simulatorvue/ || \
-    find . -name "*.js" -o -name "*.css" -o -name "*.html" | head -10
+# Build Vue simulator v1 with correct base path
+RUN VITE_SIM_VERSION=v1 VITE_BASE=/simulator-v1/ npx vite build && \
+    cp -r dist/simulatorvue/v1/* /output/simulatorvue/v1/
 
 # Debug: show what we actually built
 RUN ls -laR /output/
