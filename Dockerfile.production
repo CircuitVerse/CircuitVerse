@@ -3,51 +3,54 @@ FROM --platform=$BUILDPLATFORM ruby:4.0.10 as builder
 
 # Set production environment
 ARG BUILDPLATFORM
-ENV NODE_ENV=production
-ENV RAILS_ENV=production
+ENV NODE_ENV=production \
+    RAILS_ENV=production
 
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-RUN apt-get update -qq && apt-get install -y --no-install-recommends --auto-remove nodejs imagemagick libvips yosys
-
-RUN npm install --global yarn
+# Install build dependencies
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get update -qq \
+    && apt-get install -y --no-install-recommends --auto-remove nodejs imagemagick libvips yosys \
+    && npm install --global yarn \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/app
 
+# Install JS dependencies
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --network-timeout 1000000 && yarn cache clean
 
+# Install Ruby dependencies
 COPY Gemfile* ./
 COPY vendor/gems/ vendor/gems/
 COPY config/database.example.yml config/database.yml
-ENV BUNDLE_DEPLOYMENT=true
-# ENV BUNDLE_JOBS=4
-ENV BUNDLE_WITHOUT=development:test
-
+ENV BUNDLE_DEPLOYMENT=true \
+    BUNDLE_WITHOUT=development:test
 RUN bundle install \
-   && rm -rf vendor/bundle/ruby/4.0.0/cache/*
+    && rm -rf vendor/bundle/ruby/4.0.0/cache/*
 
+# Copy application code
 COPY . .
-# Remove the Vue simulator directory (since it's being handled separately in another stage)
+# Remove the Vue simulator directory (handled separately)
 RUN rm -rf cv-frontend-vue
 
-RUN RAILS_ENV=production \
-    SECRET_KEY_BASE=1 \
+# Precompile assets
+RUN SECRET_KEY_BASE=1 \
     DATABASE_URL=postgres://nulldb \
-	DISABLE_FLIPPER=true \
-    bundle exec rails assets:precompile && \
-	yarn cache clean
+    DISABLE_FLIPPER=true \
+    bundle exec rails assets:precompile \
+    && yarn cache clean \
+    && rm -rf node_modules spec
 
-RUN rm -rf node_modules spec
-
-# Precompile the Bootsnap cache for the specified directories to optimize boot time in production.
+# Precompile Bootsnap cache
 RUN bundle exec bootsnap precompile --gemfile app/ lib/
 
-# Build stage for the Vue simualtor
+# Build stage for the Vue simulator
 FROM --platform=$BUILDPLATFORM node:lts-slim as simulator_vue_build
 
 WORKDIR /app
 
-# Copy package files and install Vue simulator dependecies
+# Copy package files and install Vue simulator dependencies
 COPY cv-frontend-vue/package.json cv-frontend-vue/package-lock.json ./
 RUN npm install --ignore-scripts
 COPY cv-frontend-vue/ ./
@@ -69,6 +72,7 @@ RUN VITE_SIM_VERSION=v1 VITE_BASE=/simulator-v1/ npx vite build && \
 # Debug: show what we actually built
 RUN ls -laR /output/
 
+# Final runtime stage
 FROM --platform=$BUILDPLATFORM ruby:4.0.10-slim as app
 
 # Copy compiled assets and application from builder and Vue simulator build stages
@@ -78,27 +82,22 @@ COPY --from=builder /usr/src/app /usr/src/app
 COPY --from=simulator_vue_build /output/simulatorvue/v0/ /usr/src/app/public/simulator-v0/
 COPY --from=simulator_vue_build /output/simulatorvue/v1/ /usr/src/app/public/simulator-v1/
 
-ENV RAILS_ENV=production
-ENV NODE_ENV=production
-ENV BUNDLE_PATH='vendor/bundle'
-ENV RAILS_LOG_TO_STDOUT=true
-ENV BUNDLE_DEPLOYMENT=true
-ENV BUNDLE_WITHOUT="development:test"
-ENV RAILS_SERVE_STATIC_FILES="true"
+# Runtime environment
+ENV RAILS_ENV=production \
+    NODE_ENV=production \
+    BUNDLE_PATH='vendor/bundle' \
+    RAILS_LOG_TO_STDOUT=true \
+    BUNDLE_DEPLOYMENT=true \
+    BUNDLE_WITHOUT="development:test" \
+    RAILS_SERVE_STATIC_FILES="true" \
+    LD_PRELOAD="libjemalloc.so.2" \
+    MALLOC_CONF="dirty_decay_ms:1000,narenas:2,background_thread:true"
 
-ARG REDIS_URL="redis://localhost:6379"
-
-
-RUN apt-get update -qq && apt upgrade -y && apt-get install -y --no-install-recommends --auto-remove curl  \
-   && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-   && apt-get update -qq && apt-get install -y --no-install-recommends --auto-remove nodejs imagemagick libpq5 libcurl4 libjemalloc2 yosys  \
-   && apt-get clean \
-   && rm -rf /var/cache/apt/archives/* \
-   && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
-   && truncate -s 0 /var/log/*log
-
-ENV LD_PRELOAD="libjemalloc.so.2"
-ENV MALLOC_CONF="dirty_decay_ms:1000,narenas:2,background_thread:true"
+# Only runtime dependencies (no nodejs, no curl, no build tools)
+RUN apt-get update -qq \
+    && apt-get install -y --no-install-recommends \
+      libpq5 libcurl4 libjemalloc2 imagemagick yosys \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 WORKDIR /usr/src/app
 
