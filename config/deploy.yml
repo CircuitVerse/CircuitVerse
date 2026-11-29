@@ -41,26 +41,14 @@ env:
   clear:
     RAILS_SERVE_STATIC_FILES: true
     CF_PROXY_ENABLED: true
+    WEB_CONCURRENCY: "2"
+    RAILS_MAX_THREADS: "3"
     REDIS_URL: <%= ENV.fetch("REDIS_URL", "redis://circuitverse-redis:6379/0") %>
     AWS_REGION: 'ap-south-1'
     AWS_REGION_SES: 'ap-south-1'
     CIRCUITVERSE_EMAIL_ID: 'noreply@circuitverse.org'
     AWS_S3_REGION: 'ap-south-1'
     AWS_S3_BUCKET_NAME: <%= ENV.fetch("AWS_S3_BUCKET_NAME", "circuitverse-images-prod") %>
-    CIRCUITVERSE_EMAIL_PASSWORD: <%= ENV.fetch("CIRCUITVERSE_EMAIL_PASSWORD", "dummy") %>
-    GOOGLE_CLIENT_ID: <%= ENV.fetch("GOOGLE_CLIENT_ID", "dummy") %>
-    GOOGLE_CLIENT_SECRET: <%= ENV.fetch("GOOGLE_CLIENT_SECRET", "dummy") %>
-    FACEBOOK_CLIENT_ID: <%= ENV.fetch("FACEBOOK_CLIENT_ID", "dummy") %>
-    FACEBOOK_CLIENT_SECRET: <%= ENV.fetch("FACEBOOK_CLIENT_SECRET", "dummy") %>
-    GITHUB_CLIENT_ID: <%= ENV.fetch("GITHUB_CLIENT_ID", "dummy") %>
-    GITHUB_CLIENT_SECRET: <%= ENV.fetch("GITHUB_CLIENT_SECRET", "dummy") %>
-    MICROSOFT_CLIENT_ID: <%= ENV.fetch("MICROSOFT_CLIENT_ID", "dummy") %>
-    MICROSOFT_CLIENT_SECRET: <%= ENV.fetch("MICROSOFT_CLIENT_SECRET", "dummy") %>
-    SLACK_ISSUE_HOOK_URL: <%= ENV.fetch("SLACK_ISSUE_HOOK_URL", "dummy") %>
-    AWS_ACCESS_KEY_ID_SES: <%= ENV.fetch("AWS_ACCESS_KEY_ID_SES", "dummy") %>
-    AWS_SECRET_ACCESS_KEY_SES: <%= ENV.fetch("AWS_SECRET_ACCESS_KEY_SES", "dummy") %>
-    AWS_REGION_SES: 'ap-south-1'
-    NEW_RELIC_API_KEY: <%= ENV.fetch("NEW_RELIC_API_KEY", "dummy") %>
   secret:
     - RAILS_MASTER_KEY
     - POSTGRES_URL
@@ -84,6 +72,8 @@ env:
     - SLACK_ISSUE_HOOK_URL
     - AWS_ACCESS_KEY_ID_SES
     - AWS_SECRET_ACCESS_KEY_SES
+    - CIRCUITVERSE_EMAIL_PASSWORD
+    - NEW_RELIC_API_KEY
 
 ssh:
   user: ubuntu
@@ -108,6 +98,10 @@ accessories:
       clear:
         POSTGRES_USER: <%= ENV.fetch("POSTGRES_USER", "postgres") %>
         POSTGRES_DB: <%= ENV.fetch("POSTGRES_DB", "circuitverse_production") %>
+        POSTGRES_SHARED_BUFFERS: "2GB"
+        POSTGRES_WORK_MEM: "16MB"
+        POSTGRES_EFFECTIVE_CACHE_SIZE: "6GB"
+        POSTGRES_MAX_CONNECTIONS: "100"
       secret:
         - POSTGRES_PASSWORD
     directories:
@@ -119,6 +113,7 @@ accessories:
     image: redis:8-alpine
     host: <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
     port: "127.0.0.1:6379:6379"
+    cmd: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --save "900 1" --save "300 10"
     directories:
       - data:/data
     options:

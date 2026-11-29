@@ -61,21 +61,21 @@ ENV DESKTOP_MODE=false
 # Build Vue simualtor
 RUN npm run build
 
-# Copy built files to a known location
-RUN cp -r public/simulatorvue/* /output/simulatorvue/ || \
-    cp -r ../public/simulatorvue/* /output/simulatorvue/ || \
+# Copy built files to a known location (build outputs to dist/simulatorvue/<version>/)
+RUN cp -r dist/simulatorvue/* /output/simulatorvue/ || \
     find . -name "*.js" -o -name "*.css" -o -name "*.html" | head -10
 
 # Debug: show what we actually built
 RUN ls -laR /output/
 
-# The files should now be in /app/public/simulatorvue/
-
 FROM --platform=$BUILDPLATFORM ruby:4.0.10-slim as app
 
 # Copy compiled assets and application from builder and Vue simulator build stages
 COPY --from=builder /usr/src/app /usr/src/app
-COPY --from=simulator_vue_build /output/simulatorvue/ /usr/src/app/public/simulatorvue
+# Vue simulator builds to dist/simulatorvue/v0/ and dist/simulatorvue/v1/
+# Views reference /simulator-v0/simulator-v0.js and /simulator-v1/simulator-v1.js
+COPY --from=simulator_vue_build /output/simulatorvue/v0/ /usr/src/app/public/simulator-v0/
+COPY --from=simulator_vue_build /output/simulatorvue/v1/ /usr/src/app/public/simulator-v1/
 
 ENV RAILS_ENV=production
 ENV NODE_ENV=production
