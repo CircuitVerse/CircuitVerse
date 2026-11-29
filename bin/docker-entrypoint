@@ -2,6 +2,17 @@
 
 set -e
 
+# Write JWT keys from Kamal secrets if provided
+if [ -n "$JWT_PRIVATE_KEY" ]; then
+  echo "$JWT_PRIVATE_KEY" > /usr/src/app/config/private.pem
+  chmod 600 /usr/src/app/config/private.pem
+fi
+
+if [ -n "$JWT_PUBLIC_KEY" ]; then
+  echo "$JWT_PUBLIC_KEY" > /usr/src/app/config/public.pem
+  chmod 644 /usr/src/app/config/public.pem
+fi
+
 if [ "${*}" == "./bin/rails server -b 0.0.0.0 -p 3000" ]; then
   if [ -f /usr/src/app/tmp/pids/server.pid ]; then
     echo "Remove server pid"

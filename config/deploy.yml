@@ -74,6 +74,8 @@ env:
     - AWS_SECRET_ACCESS_KEY_SES
     - CIRCUITVERSE_EMAIL_PASSWORD
     - NEW_RELIC_API_KEY
+    - JWT_PRIVATE_KEY
+    - JWT_PUBLIC_KEY
 
 ssh:
   user: ubuntu
