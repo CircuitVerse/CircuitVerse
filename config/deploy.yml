@@ -50,6 +50,7 @@ env:
     CIRCUITVERSE_EMAIL_ID: 'noreply@circuitverse.org'
     AWS_S3_REGION: 'ap-south-1'
     AWS_S3_BUCKET_NAME: <%= ENV.fetch("AWS_S3_BUCKET_NAME", "circuitverse-images-prod") %>
+    CALLBACK_ADDRESS: <%= ENV.fetch("CALLBACK_ADDRESS", "https://circuitverse.org") %>
   secret:
     - KAMAL_REGISTRY_PASSWORD
     - RAILS_MASTER_KEY
