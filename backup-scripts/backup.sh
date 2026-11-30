@@ -2,39 +2,70 @@
 set -e
 
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-PG_FILENAME="circuitverse_pg_${TIMESTAMP}.dump"
-REDIS_FILENAME="circuitverse_redis_${TIMESTAMP}.rdb"
-PG_TMP="/tmp/${PG_FILENAME}"
-REDIS_TMP="/tmp/${REDIS_FILENAME}"
+PG_BASE_DIR="/tmp/pg_base_${TIMESTAMP}"
+REDIS_RDB_TMP="/tmp/circuitverse_redis_${TIMESTAMP}.rdb"
+REDIS_AOF_TMP="/tmp/circuitverse_redis_${TIMESTAMP}.aof"
+S3_PREFIX="${S3_PREFIX:-daily/}"
 
-echo "[$(date)] Starting backup..."
+echo "[$(date)] Starting incremental backup..."
 
-# PostgreSQL backup
-echo "[$(date)] Backing up PostgreSQL..."
-pg_dump -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f "$PG_TMP"
-aws s3 cp "$PG_TMP" "s3://${S3_BUCKET}/${S3_PREFIX}${PG_FILENAME}" --region "$S3_REGION"
-rm -f "$PG_TMP"
+# PostgreSQL incremental backup using pg_basebackup (PostgreSQL 17+)
+echo "[$(date)] Backing up PostgreSQL (incremental)..."
+mkdir -p "$PG_BASE_DIR"
 
-# Redis backup
-echo "[$(date)] Backing up Redis..."
-# Trigger BGSAVE
+# Find latest backup_manifest in S3 for incremental reference
+LATEST_MANIFEST=$(aws s3 ls "s3://${S3_BUCKET}/${S3_PREFIX}pg_base/" --region "$S3_REGION" 2>/dev/null | grep backup_manifest | tail -1 | awk '{print $4}' || true)
+
+if [ -n "$LATEST_MANIFEST" ] && [ "$LATEST_MANIFEST" != "PRE" ]; then
+  echo "[$(date)] Found previous backup manifest: $LATEST_MANIFEST"
+  aws s3 cp "s3://${S3_BUCKET}/${S3_PREFIX}pg_base/$LATEST_MANIFEST" "/tmp/${LATEST_MANIFEST}" --region "$S3_REGION" 2>/dev/null || true
+  
+  if [ -f "/tmp/${LATEST_MANIFEST}" ]; then
+    echo "[$(date)] Running incremental pg_basebackup..."
+    pg_basebackup -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -D "$PG_BASE_DIR" -Ft -z -P --incremental -M "/tmp/${LATEST_MANIFEST}" 2>&1 | tail -20
+  else
+    echo "[$(date)] Manifest not found locally, falling back to full backup..."
+    pg_basebackup -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -D "$PG_BASE_DIR" -Ft -z -P 2>&1 | tail -20
+  fi
+else
+  echo "[$(date)] No previous backup found, running full pg_basebackup..."
+  pg_basebackup -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -D "$PG_BASE_DIR" -Ft -z -P 2>&1 | tail -20
+fi
+
+# Upload PostgreSQL backup (tar.gz format from pg_basebackup)
+echo "[$(date)] Uploading PostgreSQL backup to S3..."
+for file in "$PG_BASE_DIR"/*; do
+  [ -f "$file" ] && aws s3 cp "$file" "s3://${S3_BUCKET}/${S3_PREFIX}pg_base/$(basename "$file")" --region "$S3_REGION"
+done
+rm -rf "$PG_BASE_DIR"
+
+# Redis backup - copy both RDB and AOF
+echo "[$(date)] Backing up Redis (RDB + AOF)..."
+# Trigger BGSAVE for RDB
 redis-cli -h redis -p 6379 BGSAVE > /dev/null
-# Wait for background save to complete
 LAST_SAVE=$(redis-cli -h redis -p 6379 LASTSAVE)
 while [ "$(redis-cli -h redis -p 6379 LASTSAVE)" = "$LAST_SAVE" ]; do
   sleep 1
 done
+
 # Copy RDB from redis container via docker
-docker cp circuitverse-redis:/data/dump.rdb "$REDIS_TMP" 2>/dev/null || {
-  # Fallback: redis-cli --rdb
-  redis-cli -h redis -p 6379 --rdb "$REDIS_TMP"
+CONTAINER_NAME="circuitverse-redis"
+docker cp "${CONTAINER_NAME}:/data/dump.rdb" "$REDIS_RDB_TMP" 2>/dev/null || {
+  redis-cli -h redis -p 6379 --rdb "$REDIS_RDB_TMP"
 }
-aws s3 cp "$REDIS_TMP" "s3://${S3_BUCKET}/${S3_PREFIX}${REDIS_FILENAME}" --region "$S3_REGION"
-rm -f "$REDIS_TMP"
+
+# Copy AOF file
+docker cp "${CONTAINER_NAME}:/data/appendonly.aof" "$REDIS_AOF_TMP" 2>/dev/null || true
+
+# Upload Redis backups
+echo "[$(date)] Uploading Redis backups to S3..."
+[ -f "$REDIS_RDB_TMP" ] && aws s3 cp "$REDIS_RDB_TMP" "s3://${S3_BUCKET}/${S3_PREFIX}$(basename "$REDIS_RDB_TMP")" --region "$S3_REGION"
+[ -f "$REDIS_AOF_TMP" ] && aws s3 cp "$REDIS_AOF_TMP" "s3://${S3_BUCKET}/${S3_PREFIX}$(basename "$REDIS_AOF_TMP")" --region "$S3_REGION"
+rm -f "$REDIS_RDB_TMP" "$REDIS_AOF_TMP"
 
 # Delete backups older than 30 days
-echo "[$(date)] Cleaning old backups..."
-aws s3 ls "s3://${S3_BUCKET}/${S3_PREFIX}" --region "$S3_REGION" | while read -r line; do
+echo "[$(date)] Cleaning old backups (older than 30 days)..."
+aws s3 ls "s3://${S3_BUCKET}/${S3_PREFIX}" --region "$S3_REGION" --recursive | while read -r line; do
   FILE_DATE=$(echo "$line" | awk '{print $1}')
   FILE_NAME=$(echo "$line" | awk '{print $4}')
   if [ -n "$FILE_NAME" ] && [ "$FILE_NAME" != "PRE" ]; then
@@ -47,4 +78,4 @@ aws s3 ls "s3://${S3_BUCKET}/${S3_PREFIX}" --region "$S3_REGION" | while read -r
   fi
 done
 
-echo "[$(date)] Backup complete"
+echo "[$(date)] Incremental backup complete"
