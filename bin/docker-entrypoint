@@ -2,15 +2,22 @@
 
 set -e
 
-# Write JWT keys from Kamal secrets if provided
-if [ -n "$JWT_PRIVATE_KEY" ]; then
-  echo "$JWT_PRIVATE_KEY" > /rails/config/private.pem
+# Generate or restore JWT keys at runtime
+# Check if we have valid keys already (from Kamal secrets, base64 encoded)
+if [ -n "$JWT_PRIVATE_KEY" ] && [ -n "$JWT_PUBLIC_KEY" ]; then
+  # Decode base64 encoded PEM keys
+  echo "$JWT_PRIVATE_KEY" | base64 -d > /rails/config/private.pem
+  echo "$JWT_PUBLIC_KEY" | base64 -d > /rails/config/public.pem
   chmod 600 /rails/config/private.pem
-fi
-
-if [ -n "$JWT_PUBLIC_KEY" ]; then
-  echo "$JWT_PUBLIC_KEY" > /rails/config/public.pem
   chmod 644 /rails/config/public.pem
+else
+  # Generate new keys if not provided (first deploy or missing secrets)
+  if [ ! -f /rails/config/private.pem ] || [ ! -f /rails/config/public.pem ]; then
+    openssl genrsa -out /rails/config/private.pem 2048
+    openssl rsa -in /rails/config/private.pem -pubout -out /rails/config/public.pem
+    chmod 600 /rails/config/private.pem
+    chmod 644 /rails/config/public.pem
+  fi
 fi
 
 # Run migrations when starting the web server (via Thruster or directly)
