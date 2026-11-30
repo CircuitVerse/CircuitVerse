@@ -69,7 +69,7 @@ RUN bundle exec bootsnap precompile -j 1 app/ lib/
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
 # Build stage for the Vue simulator
-FROM --platform=$BUILDPLATFORM node:lts-slim as simulator_vue_build
+FROM --platform=$BUILDPLATFORM node:lts-slim AS simulator_vue_build
 
 WORKDIR /app
 
