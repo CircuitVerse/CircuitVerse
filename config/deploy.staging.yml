@@ -8,4 +8,4 @@ proxy:
 env:
   clear:
     AWS_S3_BUCKET_NAME: <%= ENV.fetch("STAGING_AWS_S3_BUCKET_NAME", "circuitverse-images-dev") %>
-    CALLBACK_ADDRESS: <%= ENV.fetch("STAGING_CALLBACK_ADDRESS", "https://staging.circuitverse.org") %>
+    CALLBACK_ADDRESS: <%= (v = ENV["STAGING_CALLBACK_ADDRESS"].to_s.strip).empty? ? "https://staging.circuitverse.org" : v %>
