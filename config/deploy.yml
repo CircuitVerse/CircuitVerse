@@ -96,7 +96,7 @@ aliases:
   dbc: app exec --interactive --reuse "bin/rails dbconsole"
 
 # Retain old assets for seamless zero-downtime rolling deploys
-asset_path: /rails/public/assets
+# asset_path: /rails/public/assets
 
 accessories:
   database:
@@ -139,21 +139,7 @@ accessories:
     options:
       network-alias: redis
 
-  thruster:
-    image: ghcr.io/basecamp/thruster:latest
-    host: <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
-    port: "127.0.0.1:80:80"
-    env:
-      clear:
-        THRUSTER_UPSTREAM: "http://web:3000"
-        THRUSTER_STATIC: "/rails/public"
-        THRUSTER_GZIP: "true"
-        THRUSTER_BROTLI: "true"
-        THRUSTER_WORKERS: "auto"
-    options:
-      network-alias: thruster
-    depends_on:
-      - web
+
 
   backup:
     image: docker:24-alpine
