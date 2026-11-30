@@ -8,6 +8,11 @@
 #   movies = Movie.create([{ name: 'Star Wars' }, { name: 'Lord of the Rings' }])
 #   Character.create(name: 'Luke', movie: movies.first)
 
+# Everything below is sample/development data only (demo users with known
+# passwords, example projects). It must never run in production or on a
+# self-hosted install.
+return unless Rails.env.development? || Rails.env.test?
+
 Rails.logger.debug "Creating Users"
 
 User.create(name: "Admin",
