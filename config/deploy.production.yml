@@ -1,0 +1,6 @@
+# Production destination overrides (`kamal <command> -d production`)
+# Merged on top of config/deploy.yml
+
+proxy:
+  ssl: true
+  host: <%= ENV.fetch("PRODUCTION_APP_HOST", "circuitverse.org") %>
