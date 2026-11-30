@@ -3,5 +3,5 @@
 class Api::V1::AuthorSerializer
   include FastJsonapi::ObjectSerializer
 
-  attributes :name, :email
+  attributes :name
 end
