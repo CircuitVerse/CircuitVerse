@@ -96,7 +96,7 @@ aliases:
   dbc: app exec --interactive --reuse "bin/rails dbconsole"
 
 # Retain old assets for seamless zero-downtime rolling deploys
-# asset_path: /rails/public/assets
+asset_path: /rails/public/assets
 
 accessories:
   database:
