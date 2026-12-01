@@ -8,8 +8,8 @@ class Api::V1::UserSerializer
 
   # only serialized if user fetches own details
   attributes :email, :subscribed, :created_at, :updated_at, :profile_picture,
-             if: proc { |record, params|
-               params[:has_details_access] == true || record.admin
+             if: proc { |_record, params|
+               params[:has_details_access] == true
              }
 
   attributes :admin, :country, :educational_institute,
