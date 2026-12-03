@@ -44,6 +44,14 @@ class JsonWebToken
     JWT::JWK::Set.new(keys.map { |key| jwk_for(key) })
   end
 
+  def self.public_jwks
+    {
+      keys: verification_jwks.map do |jwk|
+        jwk.export.merge(use: "sig", alg: algorithm_for(jwk.verify_key))
+      end
+    }
+  end
+
   def self.jwk_for(key)
     JWT::JWK.new(key, kid_generator: ::JWT::JWK::Thumbprint)
   end

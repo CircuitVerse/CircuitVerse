@@ -77,6 +77,12 @@ class Api::V1::AuthenticationController < Api::V1::BaseController
     send_file public_key
   end
 
+  # GET /api/v1/jwks.json
+  def jwks
+    expires_in 5.minutes, public: true
+    render json: JsonWebToken.public_jwks
+  end
+
   private
 
     def set_oauth_user

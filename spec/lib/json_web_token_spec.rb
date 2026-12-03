@@ -101,4 +101,16 @@ RSpec.describe JsonWebToken do
       expect(described_class.meta(false)[:exp]).to eq(1.day.from_now.to_i)
     end
   end
+
+  describe ".public_jwks" do
+    it "exports public key parameters only with kid, use, and alg" do
+      jwks = described_class.public_jwks
+      expect(jwks[:keys].size).to eq(1)
+      key = jwks[:keys].first
+      expect(key[:kid]).to eq(described_class.jwk_for(rsa_public).kid)
+      expect(key[:alg]).to eq("RS256")
+      expect(key[:use]).to eq("sig")
+      %i[d p q dp dq qi].each { |priv| expect(key).not_to have_key(priv) }
+    end
+  end
 end
