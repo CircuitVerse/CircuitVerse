@@ -34,10 +34,6 @@ module Logix
         config.i18n.default_locale = :en
         config.i18n.fallbacks = true
 
-        # configuring middleware
-        config.middleware.use Rack::Attack
-        # configuring middleware
-           config.middleware.use Rack::Attack
 
            # Site config
            config.site_url = "https://circuitverse.org/"
