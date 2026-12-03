@@ -35,11 +35,13 @@ Rails.application.configure do
   config.assume_ssl = true
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  # Uncomment this if you want to enforce SSL (recommended for production)
-  # config.force_ssl = true
+  config.force_ssl = true unless ENV["DISABLE_SSL"] == "true"
 
   # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  config.ssl_options = {
+    redirect: { exclude: ->(request) { request.path == "/up" } },
+    hsts: { subdomains: false, expires: 1.week }
+  }
 
   # Disable serving static files from `/public` by default since Apache or NGINX already handles this
   config.public_file_server.enabled = ENV["RAILS_SERVE_STATIC_FILES"].present?
