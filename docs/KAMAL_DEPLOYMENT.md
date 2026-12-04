@@ -13,7 +13,7 @@ In CircuitVerse, Kamal 2 manages:
 - **`sidekiq` role:** Runs background job processing (`bundle exec sidekiq -e production -q default -q mailers`).
 - **`kamal-proxy`:** High-performance proxy that replaces Kamal 1's Traefik. It routes HTTP/HTTPS traffic to the active app container, automatically manages Let's Encrypt SSL/TLS certificates, and orchestrates zero-downtime container swaps.
 - **`database` accessory:** PostgreSQL 19 container (`postgres:19-alpine`) running with a persistent volume mounted at `/var/lib/postgresql` and safely bound to localhost (`127.0.0.1:5432:5432`).
-- **`redis` accessory:** Redis 7.2 container (`redis:7.2-alpine`) running with a persistent volume mounted at `/data` and safely bound to localhost (`127.0.0.1:6379:6379`).
+- **`redis` accessory:** Redis 8 container (`redis:8-alpine`) running with a persistent volume mounted at `/data` and safely bound to localhost (`127.0.0.1:6379:6379`).
 - **Asset Bridging (`asset_path`):** Mounts a shared assets directory so assets from both active and previous deployments remain available during rolling updates, eliminating 404 errors for users with open browser tabs.
 
 ---
@@ -79,7 +79,7 @@ Kamal 2 evaluates `.kamal/secrets` locally before connecting to target servers.
    ```
 2. Populate the required environment variables in your shell or `.env`:
    - `KAMAL_REGISTRY_PASSWORD` (GitHub Personal Access Token with package read permissions)
-   - `SERVER_IP` (defaults to `13.127.94.74`)
+   - `SERVER_IP` (defaults to `43.204.143.31`)
    - `RAILS_MASTER_KEY` (or ensure `config/master.key` exists)
    - `POSTGRES_URL`
    - `SECRET_KEY_BASE`
@@ -106,7 +106,7 @@ kamal secrets print
 
 ### Initial Server Bootstrap (`kamal setup`)
 For a fresh server with Ubuntu and SSH access:
-1. Ensure `circuitverse-production-2026.pem` has strict permissions (`chmod 600 circuitverse-production-2026.pem`). Kamal uses this key automatically for SSH connections to `ubuntu@13.127.94.74`.
+1. Ensure `circuitverse-production-2026.pem` has strict permissions (`chmod 600 circuitverse-production-2026.pem`). Kamal uses this key automatically for SSH connections to `ubuntu@43.204.143.31`.
 2. Run:
    ```bash
    kamal setup -d staging

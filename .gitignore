@@ -99,6 +99,7 @@ config/credentials.yml.enc
 .vscode/settings.json
 
 vendor
+!vendor/gems/yosys2digitaljs
 
 # Kamal
 .kamal/secrets
