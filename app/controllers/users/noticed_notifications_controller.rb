@@ -35,7 +35,7 @@ class Users::NoticedNotificationsController < ApplicationController
       case answer.type
       when "new_assignment"
         group_assignment_path(answer.first_param, answer.second)
-      when "star", "fork"
+      when "star", "fork", "assignment_collaborator"
         user_project_path(answer.first_param, answer.second)
       when "forum_comment", "forum_thread", "forum_discourse"
         "https://circuitverse.discourse.group"

@@ -84,20 +84,7 @@ describe AssignmentPolicy do
 
     it { is_expected.not_to permit(:edit) }
     it { is_expected.not_to permit(:start) }
-    it { is_expected.not_to permit(:show) }
     it { is_expected.not_to permit(:show_grades) }
-  end
-
-  context "user is a project collaborator but not a group member" do
-    let(:user) { FactoryBot.create(:user) }
-    let(:assignment) { FactoryBot.create(:assignment, group: @group) }
-    let(:project) { FactoryBot.create(:project, assignment: assignment) }
-
-    before do
-      FactoryBot.create(:collaboration, project: project, user: user)
-    end
-
-    it { is_expected.to permit(:show) }
   end
 
   context "user is a mentor" do

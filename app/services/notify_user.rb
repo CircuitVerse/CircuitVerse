@@ -30,8 +30,10 @@ class NotifyUser
         star_notification
       when "ForkNotification"
         fork_notification
-      when "NewAssignmentNotification", "AssignmentCollaboratorNotification"
+      when "NewAssignmentNotification"
         new_assignment_notification
+      when "AssignmentCollaboratorNotification"
+        assignment_collaborator_notification
       when "ForumCommentNotification", "ForumThreadNotification"
         forum_discourse
       when "ContestNotification"
@@ -53,6 +55,10 @@ class NotifyUser
 
     def new_assignment_notification
       Result.new("true", "new_assignment", @assignment.group, @assignment)
+    end
+
+    def assignment_collaborator_notification
+      Result.new("true", "assignment_collaborator", @project.author, @project)
     end
 
     def forum_discourse
