@@ -24,6 +24,8 @@ class Collaboration < ApplicationRecord
     assignment = project.assignment
     return if assignment.nil?
 
-    AssignmentCollaboratorNotification.with(user: added_by.name, assignment: assignment).deliver_later(user)
+    AssignmentCollaboratorNotification
+      .with(user: added_by.name, assignment: assignment, project: project)
+      .deliver_later(user)
   end
 end

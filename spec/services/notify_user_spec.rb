@@ -16,16 +16,17 @@ RSpec.describe NotifyUser do
     expect(res.first_param).to eq(contest)
   end
 
-  it "maps AssignmentCollaboratorNotification to the assignment page" do
+  it "maps AssignmentCollaboratorNotification to the project page" do
+    project = create(:project)
     assignment = create(:assignment, group: create(:group, primary_mentor: recipient))
     notification = NoticedNotification.create!(recipient: recipient,
                                                type: "AssignmentCollaboratorNotification",
-                                               params: { assignment: assignment })
+                                               params: { assignment: assignment, project: project })
     res = described_class.new(notification).call
     expect(res.success).to eq("true")
-    expect(res.type).to eq("new_assignment")
-    expect(res.first_param).to eq(assignment.group)
-    expect(res.second).to eq(assignment)
+    expect(res.type).to eq("assignment_collaborator")
+    expect(res.first_param).to eq(project.author)
+    expect(res.second).to eq(project)
   end
 
   it "maps ContestWinnerNotification" do
