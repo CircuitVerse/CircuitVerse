@@ -12,7 +12,8 @@ class AssignmentPolicy < ApplicationPolicy
   def show?
     assignment.group.primary_mentor_id == user.id || user.groups.exists?(id: assignment.group.id) \
     || user.admin? ||
-      org_manage?
+      org_manage? ||
+      user.collaborated_projects.exists?(assignment_id: assignment.id)
   end
 
   # "admin" here means the group's primary mentor or a site admin.
