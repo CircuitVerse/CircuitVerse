@@ -117,6 +117,7 @@ Rails.application.routes.draw do
     patch "/:id/update", to: "users/circuitverse#update", as: "profile_update"
     get "/:id/groups", to: "users/circuitverse#groups", as: "user_groups"
     get "/:id/", to: "users/circuitverse#index", as: "user_projects"
+    get "/:id/", to: "users/circuitverse#index", as: "user"
     get "/educational_institute/typeahead/:query" => "users/circuitverse#typeahead_educational_institute"
     get "/:id/notifications", to: "users/noticed_notifications#index", as: "notifications"
     patch "/:id/notifications/mark_all_as_read", to: "users/noticed_notifications#mark_all_as_read", as: "mark_all_as_read"
@@ -181,7 +182,7 @@ Rails.application.routes.draw do
   end
   # get 'simulator/embed_cross/:id', to: 'simulator#embed_cross', as: 'simulator_embed_cross'
 
-  resources :users do
+  resources :users, only: [] do
     resources :projects, except: %i[index new] do
       member do
         get "simulator", to: "simulator#show", as: "simulator"
