@@ -5,7 +5,7 @@ require "tmpdir"
 
 RSpec.describe SitemapGenerator::Sitemap do
   let(:user_with_public_projects) do
-    FactoryBot.create(:user, current_sign_in_at: 1.day.ago)
+    FactoryBot.create(:user, current_sign_in_at: nil)
   end
 
   let(:user_with_only_private_projects) do
