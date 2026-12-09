@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Rack::Attack do
+  def email_key(throttle_name, path, body, content_type)
+    env = Rack::MockRequest.env_for(path, method: "POST", input: body, "CONTENT_TYPE" => content_type)
+    described_class.throttles.fetch(throttle_name).block.call(Rack::Attack::Request.new(env))
+  end
+
+  {
+    "throttle api logins by email" => "/api/v1/auth/login",
+    "throttle api password resets by email" => "/api/v1/password/forgot"
+  }.each do |throttle_name, path|
+    describe "#{throttle_name} (#{path})" do
+      it "reads the email from a JSON body" do
+        expect(email_key(throttle_name, path, '{"email":"User@Example.com"}', "application/json"))
+          .to eq("user@example.com")
+      end
+
+      it "reads the email from a form-encoded body" do
+        expect(email_key(throttle_name, path, "email=User%40Example.com", "application/x-www-form-urlencoded"))
+          .to eq("user@example.com")
+      end
+
+      it "returns nil for a JSON body that is not an object" do
+        expect(email_key(throttle_name, path, "[]", "application/json")).to be_nil
+      end
+
+      it "returns nil for malformed JSON" do
+        expect(email_key(throttle_name, path, "{bad", "application/json")).to be_nil
+      end
+    end
+  end
+end
