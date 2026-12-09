@@ -17,11 +17,18 @@ class Rack::Attack
     # Hack to get JSON request params
     # Reads from the IO stream and resets the stream
     def json_params
-      unless @json_params
-        @json_params = JSON.parse env["rack.input"].read
-        env["rack.input"].rewind
+      return @json_params if defined?(@json_params)
+
+      @json_params = begin
+        input = env["rack.input"]
+        body = input&.read
+        parsed = body.present? ? JSON.parse(body) : {}
+        parsed.is_a?(Hash) ? parsed : {}
+      rescue JSON::ParserError
+        {}
+      ensure
+        input.rewind if input.respond_to?(:rewind)
       end
-      @json_params
     end
   end
 
@@ -69,7 +76,9 @@ class Rack::Attack
 
   # Throttle by email
   throttle("throttle api logins by email", limit: 5, period: 20.seconds) do |req|
-    req.json_params["email"].to_s.downcase if req.path == "/api/v1/auth/login" && req.post?
+    if req.path == "/api/v1/auth/login" && req.post?
+      (req.json_params["email"].presence || req.params["email"].presence)&.to_s&.downcase
+    end
   end
 
   ### Throttle password resets on API ###
@@ -81,7 +90,9 @@ class Rack::Attack
 
   # Throttle by email
   throttle("throttle api password resets by email", limit: 5, period: 20.seconds) do |req|
-    req.json_params["email"].to_s.downcase if req.path == "/api/v1/password/forgot" && req.post?
+    if req.path == "/api/v1/password/forgot" && req.post?
+      (req.json_params["email"].presence || req.params["email"].presence)&.to_s&.downcase
+    end
   end
 
   self.throttled_responder = lambda do |_env|
