@@ -30,6 +30,18 @@ RSpec.describe Rack::Attack do
       it "returns nil for malformed JSON" do
         expect(email_key(throttle_name, path, "{bad", "application/json")).to be_nil
       end
+
+      it "uses the query email over a form body email, like Rails params" do
+        uri = "#{path}?email=Victim%40x.com"
+        expect(email_key(throttle_name, uri, "email=decoy%40x.com", "application/x-www-form-urlencoded"))
+          .to eq("victim@x.com")
+      end
+
+      it "uses the query email over a JSON body email, like Rails params" do
+        uri = "#{path}?email=Victim%40x.com"
+        expect(email_key(throttle_name, uri, '{"email":"decoy@x.com"}', "application/json"))
+          .to eq("victim@x.com")
+      end
     end
   end
 end
