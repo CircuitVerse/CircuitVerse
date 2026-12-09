@@ -42,6 +42,11 @@ RSpec.describe Rack::Attack do
         expect(email_key(throttle_name, uri, '{"email":"decoy@x.com"}', "application/json"))
           .to eq("victim@x.com")
       end
+
+      it "returns nil for an array email" do
+        uri = "#{path}?email[]=Victim%40x.com&email[]=decoy%40x.com"
+        expect(email_key(throttle_name, uri, "", "application/json")).to be_nil
+      end
     end
   end
 end

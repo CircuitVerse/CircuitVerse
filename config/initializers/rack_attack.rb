@@ -72,7 +72,10 @@ class Rack::Attack
 
   # Throttle by email
   throttle("throttle api logins by email", limit: 5, period: 20.seconds) do |req|
-    (req.GET["email"] || req.json_params["email"] || req.POST["email"])&.to_s&.downcase if req.path == "/api/v1/auth/login" && req.post?
+    next unless req.path == "/api/v1/auth/login" && req.post?
+
+    email = req.GET["email"] || req.json_params["email"] || req.POST["email"]
+    email.downcase if email.is_a?(String)
   end
 
   ### Throttle password resets on API ###
@@ -84,7 +87,10 @@ class Rack::Attack
 
   # Throttle by email
   throttle("throttle api password resets by email", limit: 5, period: 20.seconds) do |req|
-    (req.GET["email"] || req.json_params["email"] || req.POST["email"])&.to_s&.downcase if req.path == "/api/v1/password/forgot" && req.post?
+    next unless req.path == "/api/v1/password/forgot" && req.post?
+
+    email = req.GET["email"] || req.json_params["email"] || req.POST["email"]
+    email.downcase if email.is_a?(String)
   end
 
   self.throttled_responder = lambda do |_env|
