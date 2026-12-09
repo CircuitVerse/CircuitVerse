@@ -79,8 +79,13 @@ services:
       - bash
       - -c
       - |
-        bin/docker/wait_for_setup && \
-        yarn build --watch
+        set -e
+        bin/docker/wait_for_setup
+        yarn build:css:fonts
+        trap 'trap - EXIT INT TERM; kill 0 2>/dev/null || true' EXIT INT TERM
+        yarn build:js --watch &
+        yarn build:css:compile --watch &
+        wait -n
     ports:
       - "3035:3035"
   mailcatcher:

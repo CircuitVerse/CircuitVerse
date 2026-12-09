@@ -1,3 +1,4 @@
 web: bundle exec rdbg -n --open=chrome --command -- bundle exec rails server -p 3000
-js: REBUILD_VUE=false yarn build --watch
+js: yarn build:js --watch
+css: yarn build:css:compile --watch
 worker: bundle exec sidekiq
