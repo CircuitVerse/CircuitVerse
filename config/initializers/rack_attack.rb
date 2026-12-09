@@ -32,7 +32,9 @@ class Rack::Attack
       # Only parse the body as JSON when Rails would, so the throttle and the
       # controller always read the same email.
       def json_request?
-        Mime::Type.lookup(media_type.to_s).symbol == :json
+        media_type.present? && Mime::Type.lookup(media_type).symbol == :json
+      rescue Mime::Type::InvalidMimeType
+        false
       end
 
       def parse_json_body

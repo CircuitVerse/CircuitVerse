@@ -57,6 +57,14 @@ RSpec.describe Rack::Attack do
         expect(email_key(throttle_name, path, body, "application/x-www-form-urlencoded"))
           .to eq("victim@x.com")
       end
+
+      it "returns nil without crashing when there is no Content-Type" do
+        expect(email_key(throttle_name, path, "{}", nil)).to be_nil
+      end
+
+      it "returns nil without crashing for an invalid Content-Type" do
+        expect(email_key(throttle_name, path, '{"email":"a@x.com"}', "not a mime type")).to be_nil
+      end
     end
   end
 end
