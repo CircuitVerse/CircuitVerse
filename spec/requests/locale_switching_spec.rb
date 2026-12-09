@@ -51,5 +51,13 @@ RSpec.describe "Locale switching", type: :request do
       expect(response).to have_http_status(:ok)
       expect(rendered_lang).to eq("en")
     end
+
+    it "uses the signed in user locale for a non scalar locale parameter" do
+      sign_in create(:user, locale: "hi")
+
+      get about_index_path, params: { locale: %w[fr] }
+
+      expect(rendered_lang).to eq("hi")
+    end
   end
 end
