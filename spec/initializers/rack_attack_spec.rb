@@ -47,6 +47,16 @@ RSpec.describe Rack::Attack do
         uri = "#{path}?email[]=Victim%40x.com&email[]=decoy%40x.com"
         expect(email_key(throttle_name, uri, "", "application/json")).to be_nil
       end
+
+      it "returns nil for a non-string JSON email" do
+        expect(email_key(throttle_name, path, '{"email":["Victim@x.com"]}', "application/json")).to be_nil
+      end
+
+      it "reads a form body as a form even if it looks like JSON, like Rails" do
+        body = '{"email":"decoy@x.com","z":"&email=Victim%40x.com&y="}'
+        expect(email_key(throttle_name, path, body, "application/x-www-form-urlencoded"))
+          .to eq("victim@x.com")
+      end
     end
   end
 end
