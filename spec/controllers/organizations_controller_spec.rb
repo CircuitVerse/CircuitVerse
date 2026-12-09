@@ -185,6 +185,17 @@ RSpec.describe OrganizationsController, type: :controller do
           patch :update, params: { id: organization.id, organization: new_attributes }
           expect(response).to redirect_to(overview_organization_path(organization))
         end
+
+        it "clears all external links when an empty links sentinel is submitted" do
+          organization.update!(links: ["https://circuitverse.org"])
+
+          patch :update, params: {
+            id: organization.id,
+            organization: { name: organization.name, links: [""] }
+          }
+
+          expect(organization.reload.links).to eq([])
+        end
       end
     end
   end
