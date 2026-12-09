@@ -34,5 +34,25 @@ RSpec.describe Api::V1::AuthenticationController, "#forgot_password", type: :req
         expect(ActionMailer::Base.deliveries.last.to).to include(user.email)
       end
     end
+
+    context "when the email is an array" do
+      let!(:user) { FactoryBot.create(:user, confirmed_at: Time.zone.now) }
+
+      before do
+        ActionMailer::Base.deliveries.clear
+      end
+
+      it "returns the generic message without sending reset instructions" do
+        perform_enqueued_jobs do
+          expect do
+            post "/api/v1/password/forgot", params: { email: [user.email, "decoy@example.com"] }, as: :json
+          end.not_to change(ActionMailer::Base.deliveries, :count)
+        end
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["message"]).to eq(
+          "If this email is registered, reset instructions have been sent."
+        )
+      end
+    end
   end
 end

@@ -17,12 +17,34 @@ class Rack::Attack
     # Hack to get JSON request params
     # Reads from the IO stream and resets the stream
     def json_params
-      unless @json_params
-        @json_params = JSON.parse env["rack.input"].read
-        env["rack.input"].rewind
-      end
-      @json_params
+      @json_params ||= json_request? ? parse_json_body : {}
     end
+
+    # Email used by the API email throttles. Follows Rails' param precedence
+    # (query string first, then the request body) and ignores non-String values.
+    def api_email
+      email = self.GET["email"] || json_params["email"] || self.POST["email"]
+      email.downcase if email.is_a?(String)
+    end
+
+    private
+
+      # Only parse the body as JSON when Rails would, so the throttle and the
+      # controller always read the same email.
+      def json_request?
+        media_type.present? && Mime::Type.lookup(media_type).symbol == :json
+      rescue Mime::Type::InvalidMimeType
+        false
+      end
+
+      def parse_json_body
+        parsed = JSON.parse(env["rack.input"]&.read.to_s)
+        parsed.is_a?(Hash) ? parsed : {}
+      rescue JSON::ParserError
+        {}
+      ensure
+        env["rack.input"]&.rewind
+      end
   end
 
   # Disable if DISABLE_RACK_ATTACK and if env is not production
@@ -69,7 +91,7 @@ class Rack::Attack
 
   # Throttle by email
   throttle("throttle api logins by email", limit: 5, period: 20.seconds) do |req|
-    req.json_params["email"].to_s.downcase if req.path == "/api/v1/auth/login" && req.post?
+    req.api_email if req.path == "/api/v1/auth/login" && req.post?
   end
 
   ### Throttle password resets on API ###
@@ -81,7 +103,7 @@ class Rack::Attack
 
   # Throttle by email
   throttle("throttle api password resets by email", limit: 5, period: 20.seconds) do |req|
-    req.json_params["email"].to_s.downcase if req.path == "/api/v1/password/forgot" && req.post?
+    req.api_email if req.path == "/api/v1/password/forgot" && req.post?
   end
 
   self.throttled_responder = lambda do |_env|

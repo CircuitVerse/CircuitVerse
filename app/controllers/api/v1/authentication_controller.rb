@@ -8,7 +8,7 @@ class Api::V1::AuthenticationController < Api::V1::BaseController
 
   # POST api/v1/auth/login
   def login
-    @user = User.find_by(email: params[:email])
+    @user = User.find_by(email: params[:email]) if params[:email].is_a?(String)
     if @user&.valid_password?(params[:password])
       token = JsonWebToken.encode(
         user_id: @user.id, username: @user.name, email: @user.email
@@ -66,7 +66,7 @@ class Api::V1::AuthenticationController < Api::V1::BaseController
 
   # POST api/v1/forgot_password
   def forgot_password
-    @user = User.find_by(email: params[:email])
+    @user = User.find_by(email: params[:email]) if params[:email].is_a?(String)
     @user&.send_reset_password_instructions
     render json: { message: "If this email is registered, reset instructions have been sent." }
   end
