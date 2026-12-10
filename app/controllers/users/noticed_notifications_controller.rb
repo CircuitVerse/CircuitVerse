@@ -35,6 +35,7 @@ class Users::NoticedNotificationsController < ApplicationController
       case answer.type
       when "new_assignment"
         group_assignment_path(answer.first_param, answer.second)
+      when "assignment_collaborator" then assignment_collaborator_path(answer)
       when "star", "fork"
         user_project_path(answer.first_param, answer.second)
       when "forum_comment", "forum_thread", "forum_discourse"
@@ -45,6 +46,18 @@ class Users::NoticedNotificationsController < ApplicationController
         featured_circuits_path
       else
         root_path
+      end
+    end
+
+    def assignment_collaborator_path(answer)
+      project = answer.second
+      assignment = project.assignment
+      return user_project_path(answer.first_param, project) if assignment.nil?
+
+      if AssignmentPolicy.new(current_user, assignment).show?
+        group_assignment_path(assignment.group, assignment)
+      else
+        user_project_path(answer.first_param, project)
       end
     end
 end

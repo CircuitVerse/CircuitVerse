@@ -64,6 +64,43 @@ describe Users::NoticedNotificationsController, type: :request do
     end
   end
 
+  describe "#mark_as_read for an assignment collaborator" do
+    let(:group) { FactoryBot.create(:group, primary_mentor: @owner) }
+    let(:assignment) { FactoryBot.create(:assignment, group: group) }
+    let(:project) { FactoryBot.create(:project, author: @owner, assignment: assignment) }
+
+    def assignment_collaborator_notification(recipient)
+      FactoryBot.create(
+        :noticed_notification,
+        recipient: recipient,
+        type: "AssignmentCollaboratorNotification",
+        params: { user: @owner.name, assignment: assignment, project: project },
+        read_at: nil
+      )
+    end
+
+    it "redirects a group member to the assignment page" do
+      member = FactoryBot.create(:user)
+      FactoryBot.create(:group_member, group: group, user: member)
+      notification = assignment_collaborator_notification(member)
+
+      sign_in member
+      post mark_as_read_path(id: member.id, notification_id: notification)
+
+      expect(response).to redirect_to(group_assignment_path(group, assignment))
+    end
+
+    it "redirects a collaborator outside the group to the project page" do
+      collaborator = FactoryBot.create(:user)
+      notification = assignment_collaborator_notification(collaborator)
+
+      sign_in collaborator
+      post mark_as_read_path(id: collaborator.id, notification_id: notification)
+
+      expect(response).to redirect_to(user_project_path(@owner, project))
+    end
+  end
+
   describe "#mark_all_as_read" do
     before do
       @notification = FactoryBot.create(
