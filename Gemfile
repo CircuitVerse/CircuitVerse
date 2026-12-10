@@ -25,6 +25,8 @@ gem "view_component"
 gem "rails", "~> 8.1.3"
 # Use Puma as the app server
 gem "puma", "~> 8.0.2"
+# Thruster - HTTP/2 proxy for production
+gem "thruster"
 # Use SCSS for stylesheets (compiled via cssbundling-rails + dart-sass, see package.json build:css)
 gem "cssbundling-rails", "~> 1.0"
 # Static asset server (fingerprints + serves app/assets). Replaces sprockets-rails.

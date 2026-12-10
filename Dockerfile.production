@@ -1,108 +1,122 @@
-# Use a multi stage build for the builder
-FROM --platform=$BUILDPLATFORM ruby:4.0.10 as builder
+# syntax=docker/dockerfile:1
+# check=error=true
 
-# Set production environment
-ARG BUILDPLATFORM
-ENV NODE_ENV=production
-ENV RAILS_ENV=production
+# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
+# docker build -t circuitverse .
+# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name circuitverse circuitverse
 
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-RUN apt-get update -qq && apt-get install -y --no-install-recommends --auto-remove nodejs imagemagick libvips yosys
+# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
+ARG RUBY_VERSION=4.0.10
+FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
-RUN npm install --global yarn
+# Rails app lives here
+WORKDIR /rails
 
-WORKDIR /usr/src/app
+# Install base packages
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      curl libpq5 libcurl4 libjemalloc2 imagemagick yosys libvips && \
+    ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
+# Set production environment variables and enable jemalloc for reduced memory usage and latency.
+ENV RAILS_ENV="production" \
+    BUNDLE_DEPLOYMENT="1" \
+    BUNDLE_PATH="/usr/local/bundle" \
+    BUNDLE_WITHOUT="development:test" \
+    LD_PRELOAD="/usr/local/lib/libjemalloc.so" \
+    MALLOC_CONF="dirty_decay_ms:1000,narenas:2,background_thread:true"
+
+# Throw-away build stage to reduce size of final image
+FROM base AS build
+
+# Install packages needed to build gems and node modules
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      build-essential git pkg-config libyaml-dev \
+      libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev libpixman-1-dev && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+# Install JavaScript dependencies (Node 20 via NodeSource)
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install --no-install-recommends -y nodejs && \
+    corepack enable && yarn set version stable && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+# Install application gems
+COPY vendor/ ./vendor/
+COPY Gemfile Gemfile.lock ./
+
+RUN bundle install && \
+    rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
+    bundle exec bootsnap precompile -j 1 --gemfile
+
+# Install node modules
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile --network-timeout 1000000 && yarn cache clean
+RUN yarn install --immutable
 
-COPY Gemfile* ./
-COPY vendor/gems/ vendor/gems/
-COPY config/database.example.yml config/database.yml
-ENV BUNDLE_DEPLOYMENT=true
-# ENV BUNDLE_JOBS=4
-ENV BUNDLE_WITHOUT=development:test
-
-RUN bundle install \
-   && rm -rf vendor/bundle/ruby/4.0.0/cache/*
-
+# Copy application code
 COPY . .
-# Remove the Vue simulator directory (since it's being handled separately in another stage)
+
+# Remove the Vue simulator directory (handled separately)
 RUN rm -rf cv-frontend-vue
 
-RUN RAILS_ENV=production \
-    SECRET_KEY_BASE=1 \
-    DATABASE_URL=postgres://nulldb \
-	DISABLE_FLIPPER=true \
-    bundle exec rails assets:precompile && \
-	yarn cache clean
+# Precompile bootsnap code for faster boot times.
+RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
-RUN rm -rf node_modules spec
+# Use example database config for asset precompilation (database.yml is gitignored)
+RUN cp config/database.example.yml config/database.yml
 
-# Precompile the Bootsnap cache for the specified directories to optimize boot time in production.
-RUN bundle exec bootsnap precompile --gemfile app/ lib/
+# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
+RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
-# Build stage for the Vue simualtor
-FROM --platform=$BUILDPLATFORM node:lts-slim as simulator_vue_build
+# Build stage for the Vue simulator
+FROM --platform=$BUILDPLATFORM node:lts-slim AS simulator_vue_build
 
 WORKDIR /app
 
-# Copy package files and install Vue simulator dependecies
+# Copy package files and install Vue simulator dependencies
 COPY cv-frontend-vue/package.json cv-frontend-vue/package-lock.json ./
 RUN npm install --ignore-scripts
 COPY cv-frontend-vue/ ./
 
 # Create the target directory structure
-RUN mkdir -p /output/simulatorvue
+RUN mkdir -p /output/simulatorvue/v0 /output/simulatorvue/v1
 
 # Set environment to ensure consistent build output
 ENV DESKTOP_MODE=false
 
-# Build Vue simualtor
-RUN npm run build
+# Build Vue simulator v0 with correct base path
+RUN VITE_SIM_VERSION=v0 VITE_BASE=/simulator-v0/ npx vite build && \
+    cp -r dist/simulatorvue/v0/* /output/simulatorvue/v0/
 
-# Copy built files to a known location
-RUN cp -r public/simulatorvue/* /output/simulatorvue/ || \
-    cp -r ../public/simulatorvue/* /output/simulatorvue/ || \
-    find . -name "*.js" -o -name "*.css" -o -name "*.html" | head -10
+# Build Vue simulator v1 with correct base path
+RUN VITE_SIM_VERSION=v1 VITE_BASE=/simulator-v1/ npx vite build && \
+    cp -r dist/simulatorvue/v1/* /output/simulatorvue/v1/
 
 # Debug: show what we actually built
 RUN ls -laR /output/
 
-# The files should now be in /app/public/simulatorvue/
+# Final stage for app image
+FROM base
 
-FROM --platform=$BUILDPLATFORM ruby:4.0.10-slim as app
+# Run and own only the runtime files as a non-root user for security
+RUN groupadd --system --gid 1000 rails && \
+    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
+USER 1000:1000
 
-# Copy compiled assets and application from builder and Vue simulator build stages
-COPY --from=builder /usr/src/app /usr/src/app
-COPY --from=simulator_vue_build /output/simulatorvue/ /usr/src/app/public/simulatorvue
+# Copy built artifacts: gems, application
+COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
+COPY --chown=rails:rails --from=build /rails /rails
 
-ENV RAILS_ENV=production
-ENV NODE_ENV=production
-ENV BUNDLE_PATH='vendor/bundle'
-ENV RAILS_LOG_TO_STDOUT=true
-ENV BUNDLE_DEPLOYMENT=true
-ENV BUNDLE_WITHOUT="development:test"
-ENV RAILS_SERVE_STATIC_FILES="true"
+# Vue simulator builds to dist/simulatorvue/v0/ and dist/simulatorvue/v1/
+# Views reference /simulator-v0/simulator-v0.js and /simulator-v1/simulator-v1.js
+COPY --chown=rails:rails --from=simulator_vue_build /output/simulatorvue/v0/ /rails/public/simulator-v0/
+COPY --chown=rails:rails --from=simulator_vue_build /output/simulatorvue/v1/ /rails/public/simulator-v1/
 
-ARG REDIS_URL="redis://localhost:6379"
+# Entrypoint prepares the database.
+ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
-
-RUN apt-get update -qq && apt upgrade -y && apt-get install -y --no-install-recommends --auto-remove curl  \
-   && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-   && apt-get update -qq && apt-get install -y --no-install-recommends --auto-remove nodejs imagemagick libpq5 libcurl4 libjemalloc2 yosys  \
-   && apt-get clean \
-   && rm -rf /var/cache/apt/archives/* \
-   && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
-   && truncate -s 0 /var/log/*log
-
-ENV LD_PRELOAD="libjemalloc.so.2"
-ENV MALLOC_CONF="dirty_decay_ms:1000,narenas:2,background_thread:true"
-
-WORKDIR /usr/src/app
-
-LABEL service="circuitverse"
-
-ENTRYPOINT ["/usr/src/app/bin/docker-entrypoint"]
-
-EXPOSE 3000
+# Start server via Thruster by default, this can be overwritten at runtime
+EXPOSE 80
+CMD ["./bin/thrust", "./bin/rails", "server"]

@@ -9,13 +9,13 @@ image: circuitverse/circuitverse
 servers:
   web:
     hosts:
-      - <%= ENV.fetch("SERVER_IP", "13.127.94.74") %>
-    cmd: ./bin/rails server -b 0.0.0.0 -p 3000
+      - <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
+    cmd: ./bin/thrust ./bin/rails server
     options:
       add-host: host.docker.internal:host-gateway
   sidekiq:
     hosts:
-      - <%= ENV.fetch("SERVER_IP", "13.127.94.74") %>
+      - <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
     cmd: bundle exec sidekiq -e production -q default -q mailers
     options:
       add-host: host.docker.internal:host-gateway
@@ -23,8 +23,8 @@ servers:
 # Proxy configuration (kamal-proxy replaces Traefik in Kamal 2)
 proxy:
   ssl: false
-  host: <%= ENV.fetch("APP_HOST", "staging.circuitverse.org") %>
-  app_port: 3000
+  host: <%= ENV.fetch("APP_HOST", "circuitverse.org") %>
+  app_port: 80
   forward_headers: true
   healthcheck:
     path: /up
@@ -40,21 +40,44 @@ registry:
 env:
   clear:
     RAILS_SERVE_STATIC_FILES: true
+    CF_PROXY_ENABLED: true
+    WEB_CONCURRENCY: auto
+    RAILS_MAX_THREADS: "5"
     REDIS_URL: <%= ENV.fetch("REDIS_URL", "redis://circuitverse-redis:6379/0") %>
+    POSTGRES_URL: "postgres://postgres:circuitverse_secure_db_2026@database/circuitverse_production"
     AWS_REGION: 'ap-south-1'
     AWS_REGION_SES: 'ap-south-1'
-    CIRCUITVERSE_EMAIL_ID: 'support@circuitverse.org'
+    CIRCUITVERSE_EMAIL_ID: 'noreply@circuitverse.org'
     AWS_S3_REGION: 'ap-south-1'
-    AWS_S3_BUCKET_NAME: <%= ENV.fetch("AWS_S3_BUCKET_NAME", "circuitverse-images-dev") %>
+    AWS_S3_BUCKET_NAME: <%= ENV.fetch("AWS_S3_BUCKET_NAME", "circuitverse-images-prod") %>
   secret:
+    - KAMAL_REGISTRY_PASSWORD
     - RAILS_MASTER_KEY
-    - POSTGRES_URL
+    - POSTGRES_PASSWORD
     - AWS_S3_ACCESS_KEY_ID
     - AWS_S3_SECRET_ACCESS_KEY
     - SECRET_KEY_BASE
     - RECAPTCHA_SITE_KEY
     - RECAPTCHA_SECRET_KEY
     - BUGSNAG_API_KEY
+    - VAPID_PUBLIC_KEY
+    - VAPID_PRIVATE_KEY
+    - SENTRY_DSN
+    - GOOGLE_CLIENT_ID
+    - GOOGLE_CLIENT_SECRET
+    - FACEBOOK_CLIENT_ID
+    - FACEBOOK_CLIENT_SECRET
+    - GITHUB_CLIENT_ID
+    - GITHUB_CLIENT_SECRET
+    - MICROSOFT_CLIENT_ID
+    - MICROSOFT_CLIENT_SECRET
+    - SLACK_ISSUE_HOOK_URL
+    - AWS_ACCESS_KEY_ID_SES
+    - AWS_SECRET_ACCESS_KEY_SES
+    - CIRCUITVERSE_EMAIL_PASSWORD
+    - NEW_RELIC_API_KEY
+    - JWT_PRIVATE_KEY
+    - JWT_PUBLIC_KEY
 
 ssh:
   user: ubuntu
@@ -67,37 +90,68 @@ builder:
   arch: amd64
   dockerfile: Dockerfile.production
 
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
+
 # Retain old assets for seamless zero-downtime rolling deploys
-asset_path: /usr/src/app/public/assets
+asset_path: /rails/public/assets
 
 accessories:
   database:
     image: postgres:19-alpine
-    host: <%= ENV.fetch("SERVER_IP", "13.127.94.74") %>
+    host: <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
     port: "127.0.0.1:5432:5432"
     env:
       clear:
         POSTGRES_USER: <%= ENV.fetch("POSTGRES_USER", "postgres") %>
         POSTGRES_DB: <%= ENV.fetch("POSTGRES_DB", "circuitverse_production") %>
+        POSTGRES_SHARED_BUFFERS: "1GB"
+        POSTGRES_WORK_MEM: "4MB"
+        POSTGRES_EFFECTIVE_CACHE_SIZE: "3GB"
+        POSTGRES_MAX_CONNECTIONS: "100"
+        POSTGRES_MAINTENANCE_WORK_MEM: "256MB"
+        POSTGRES_RANDOM_PAGE_COST: "1.1"
+        POSTGRES_EFFECTIVE_IO_CONCURRENCY: "200"
+        POSTGRES_CHECKPOINT_COMPLETION_TARGET: "0.9"
+        POSTGRES_MAX_WAL_SIZE: "2GB"
+        POSTGRES_MIN_WAL_SIZE: "512MB"
+        POSTGRES_WAL_BUFFERS: "16MB"
+        POSTGRES_AUTOVACUUM_VACUUM_SCALE_FACTOR: "0.05"
+        POSTGRES_AUTOVACUUM_ANALYZE_SCALE_FACTOR: "0.05"
+        POSTGRES_AUTOVACUUM_MAX_WORKERS: "2"
+        POSTGRES_AUTOVACUUM_NAPTIME: "30s"
+        # WAL archiving for incremental backups
+        POSTGRES_WAL_LEVEL: "replica"
+        POSTGRES_ARCHIVE_MODE: "on"
+        POSTGRES_ARCHIVE_COMMAND: "test ! -f /var/lib/postgresql/wal_archive/%f && cp %p /var/lib/postgresql/wal_archive/%f"
+        POSTGRES_MAX_WAL_SENDERS: "10"
+        POSTGRES_WAL_KEEP_SEGMENTS: "32"
       secret:
         - POSTGRES_PASSWORD
     directories:
       - data:/var/lib/postgresql
+      - wal_archive:/var/lib/postgresql/wal_archive
     options:
       network-alias: database
 
   redis:
-    image: redis:7.2-alpine
-    host: <%= ENV.fetch("SERVER_IP", "13.127.94.74") %>
+    image: redis:8-alpine
+    host: <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
     port: "127.0.0.1:6379:6379"
+    cmd: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru --save "900 1" --save "300 10" --appendonly yes --appendfsync everysec --auto-aof-rewrite-percentage 100 --auto-aof-rewrite-min-size 64mb
     directories:
       - data:/data
     options:
       network-alias: redis
 
+
+
   backup:
     image: docker:24-alpine
-    host: <%= ENV.fetch("SERVER_IP", "13.127.94.74") %>
+    host: <%= ENV.fetch("SERVER_IP", "43.204.143.31") %>
     env:
       clear:
         POSTGRES_HOST: database
