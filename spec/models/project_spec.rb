@@ -31,6 +31,16 @@ RSpec.describe Project, type: :model do
       expect(project).to be_invalid
     end
 
+    it "saves a project with a very long name and caps its slug" do
+      project = FactoryBot.create(:project, author: @user, name: "a#{'b' * 4999}")
+      expect(project.slug.length).to be <= Project::SLUG_MAX_LENGTH
+      expect(project.slug).to start_with("abbb")
+
+      # The cut lands right after the word separator, which is dropped.
+      project.update!(name: "#{'c' * (Project::SLUG_MAX_LENGTH - 1)} tail")
+      expect(project.reload.slug).to eq("c" * (Project::SLUG_MAX_LENGTH - 1))
+    end
+
     it "doesn't allow profanities in description" do
       project = FactoryBot.create(:project, assignment: @assignment, author: @user)
       expect(project).to be_valid

@@ -5,6 +5,8 @@ require "pg_search"
 class Project < ApplicationRecord
   extend FriendlyId
 
+  SLUG_MAX_LENGTH = 100
+
   friendly_id :name, use: %i[slugged history]
   self.ignored_columns += %w[data searchable]
 
@@ -148,6 +150,13 @@ class Project < ApplicationRecord
 
   def uses_vue_simulator?
     %w[v0 v1].include?(sim_version)
+  end
+
+  # Postgres can't index very long values, and the slug is indexed with
+  # author_id. Cap the slug so a long project name can still be saved.
+  # Public because FriendlyId calls it on the record from FriendlyId::Candidates.
+  def normalize_friendly_id(value)
+    super.first(SLUG_MAX_LENGTH).sub(/-+\z/, "")
   end
 
   private
