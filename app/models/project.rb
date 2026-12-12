@@ -5,6 +5,8 @@ require "pg_search"
 class Project < ApplicationRecord
   extend FriendlyId
 
+  SLUG_MAX_LENGTH = 100
+
   friendly_id :name, use: %i[slugged history]
   self.ignored_columns += %w[data searchable]
 
@@ -172,6 +174,12 @@ class Project < ApplicationRecord
       return unless saved_change_to_project_access_type? && saved_changes["project_access_type"][1] != "Public"
 
       FeaturedCircuit.find_by(project_id: id)&.destroy
+    end
+
+    # Postgres can't index very long values, and the slug is indexed with
+    # author_id. Cap the slug so a long project name can still be saved.
+    def normalize_friendly_id(value)
+      super.first(SLUG_MAX_LENGTH).sub(/-+\z/, "")
     end
 
     def should_generate_new_friendly_id?
