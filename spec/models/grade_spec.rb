@@ -116,4 +116,67 @@ RSpec.describe Grade, type: :model do
       end
     end
   end
+
+  describe ".to_csv" do
+    before do
+      @student = @assignment_project.author
+      FactoryBot.create(:group_member, user: @student, group: @group)
+    end
+
+    it "prefixes cells starting with formula trigger characters with a single quote" do
+      @student.update!(name: '=HYPERLINK("http://example.com","click")')
+      custom_assignment = FactoryBot.create(:assignment, group: @group, grading_scale: :custom)
+      custom_project = FactoryBot.create(:project, assignment: custom_assignment, author: @student)
+      FactoryBot.create(
+        :grade,
+        project: custom_project,
+        grader: @primary_mentor,
+        assignment: custom_assignment,
+        grade: "+100",
+        remarks: "-cmd|'/C calc'!A0"
+      )
+
+      rows = CSV.parse(described_class.to_csv(custom_assignment.id), headers: true)
+
+      expect(rows[0]["name"]).to eq(%q('=HYPERLINK("http://example.com","click")))
+      expect(rows[0]["grade"]).to eq("'+100")
+      expect(rows[0]["remarks"]).to eq("'-cmd|'/C calc'!A0")
+    end
+
+    it "neutralizes @, tab, and carriage return prefixes and unescapes HTML entities" do
+      custom_assignment = FactoryBot.create(:assignment, group: @group, grading_scale: :custom)
+      custom_project = FactoryBot.create(:project, assignment: custom_assignment, author: @student)
+      FactoryBot.create(
+        :grade,
+        project: custom_project,
+        grader: @primary_mentor,
+        assignment: custom_assignment,
+        grade: "\t=1+1",
+        remarks: "\r=2+2"
+      )
+      @student.update!(name: "@SUM(1+1)")
+
+      rows = CSV.parse(described_class.to_csv(custom_assignment.id), headers: true)
+
+      expect(rows[0]["name"]).to eq("'@SUM(1+1)")
+      expect(rows[0]["grade"]).to eq("'\t=1+1")
+      expect(rows[0]["remarks"]).to eq("'\r=2+2")
+    end
+
+    it "unescapes HTML entities in plain-text remarks" do
+      FactoryBot.create(
+        :grade,
+        project: @assignment_project,
+        grader: @primary_mentor,
+        assignment: @assignment,
+        grade: "A",
+        remarks: "a &lt; b"
+      )
+
+      rows = CSV.parse(described_class.to_csv(@assignment.id), headers: true)
+
+      expect(rows[0]["grade"]).to eq("A")
+      expect(rows[0]["remarks"]).to eq("a < b")
+    end
+  end
 end
