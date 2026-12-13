@@ -16,28 +16,10 @@
     <div class="project-cards-grid">
       <%= render(Project::ProjectCardComponent.with_collection(@projects)) %>
     </div>
-    <div class="container pagination-cont">
-      <ul class="pagination justify-content-center">
-        <li class="page-item <%= 'disabled' unless @has_prev %>">
-          <% if @has_prev %>
-            <%= link_to t("pagination.previous", default: "Previous"),
-                        "#{tag_path(@tag.name)}?before=#{@prev_cursor}",
-                        class: "page-link" %>
-          <% else %>
-            <span class="page-link"><%= t("pagination.previous", default: "Previous") %></span>
-          <% end %>
-        </li>
-        <li class="page-item <%= 'disabled' unless @has_next %>">
-          <% if @has_next %>
-            <%= link_to t("pagination.next", default: "Next"),
-                        "#{tag_path(@tag.name)}?after=#{@next_cursor}",
-                        class: "page-link" %>
-          <% else %>
-            <span class="page-link"><%= t("pagination.next", default: "Next") %></span>
-          <% end %>
-        </li>
-      </ul>
-    </div>
+    <%= render(Paginator::PaginatorComponent.new(
+          previous_path: ("#{tag_path(@tag.name)}?before=#{@prev_cursor}" if @has_prev),
+          next_path: ("#{tag_path(@tag.name)}?after=#{@next_cursor}" if @has_next)
+        )) %>
   <% else %>
     <p class="text-muted"><%= t("explore.empty") %></p>
   <% end %>
