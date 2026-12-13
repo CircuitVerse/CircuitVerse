@@ -3,6 +3,7 @@
 class Grade < ApplicationRecord
   LETTER_MATCH = /^(A|B|C|D|E|F)$/
   PERCENT_MATCH = /^[0-9][0-9]?$|^100$/
+  CSV_FORMULA_PREFIX = /\A[=+\-@\t\r]/
 
   belongs_to :project
   belongs_to :grader, class_name: "User", foreign_key: :user_id
@@ -11,6 +12,12 @@ class Grade < ApplicationRecord
   validates :grade, presence: true
   validate :grading_scale, :assignment_project
   validates :project_id, uniqueness: { scope: :assignment_id }
+
+  def self.sanitize_csv_cell(value)
+    str = CGI.unescapeHTML(value.to_s)
+    str.match?(CSV_FORMULA_PREFIX) ? "'#{str}" : str
+  end
+  private_class_method :sanitize_csv_cell
 
   private
 
@@ -51,7 +58,7 @@ class Grade < ApplicationRecord
           remarks = submission&.grade&.remarks
           grade = grade.presence || "N.A"
           remarks = remarks.presence || "N.A"
-          csv << [member.email, member.name, grade, remarks]
+          csv << [member.email, member.name, grade, remarks].map { |cell| sanitize_csv_cell(cell) }
         end
       end
     end
