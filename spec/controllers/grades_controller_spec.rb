@@ -50,6 +50,19 @@ describe GradesController, type: :request do
           expect(response.parsed_body["error"]).to eq("Grade is invalid")
         end
       end
+
+      context "when grades have been finalized" do
+        before do
+          @assignment.update!(grades_finalized: true)
+        end
+
+        it "does not allow creating or updating grades" do
+          expect do
+            post grades_path, params: create_params
+          end.not_to change(Grade, :count)
+          expect(response.body).to eq("You are not authorized to do the requested operation")
+        end
+      end
     end
 
     context "when a mentor is singed in" do
@@ -75,6 +88,19 @@ describe GradesController, type: :request do
           post grades_path, params: invalid_params
           expect(response.status).to eq(400)
           expect(response.parsed_body["error"]).to eq("Grade is invalid")
+        end
+      end
+
+      context "when grades have been finalized" do
+        before do
+          @assignment.update!(grades_finalized: true)
+        end
+
+        it "does not allow creating or updating grades" do
+          expect do
+            post grades_path, params: create_params
+          end.not_to change(Grade, :count)
+          expect(response.body).to eq("You are not authorized to do the requested operation")
         end
       end
     end
