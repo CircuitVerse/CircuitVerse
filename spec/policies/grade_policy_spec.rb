@@ -35,16 +35,27 @@ describe GradePolicy do
     it { is_expected.to permit(:mentor) }
   end
 
-  # context "user is mentor but grades have been finalized" do
-  #   let(:user) { @mentor }
+  context "when the user is primary_mentor and grades have been finalized" do
+    let(:user) { @primary_mentor }
 
-  #   before do
-  #     @assignment.grades_finalized = true
-  #     @assignment.save
-  #   end
+    before do
+      @assignment.update!(grades_finalized: true)
+    end
 
-  #   it { should_not permit(:mentor) }
-  # end
+    it { is_expected.not_to permit(:mentor) }
+  end
+
+  context "when the user is a mentor and grades have been finalized" do
+    before do
+      @mentor = FactoryBot.create(:user)
+      FactoryBot.create(:group_member, group: @group, user: @mentor, mentor: true)
+      @assignment.update!(grades_finalized: true)
+    end
+
+    let(:user) { @mentor }
+
+    it { is_expected.not_to permit(:mentor) }
+  end
 
   context "when the user is random" do
     let(:user) { FactoryBot.create(:user) }
