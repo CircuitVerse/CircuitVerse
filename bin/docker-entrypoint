@@ -30,4 +30,12 @@ if [[ "${*}" == *"./bin/rails server"* ]] || [[ "${*}" == *"./bin/thrust"* ]]; t
   ./bin/rails db:prepare
 fi
 
+# Background workers must not boot before the database is reachable and migrated
+if [[ "${*}" == *"sidekiq"* ]]; then
+  until ./bin/rails runner 'exit(ActiveRecord::Base.connection.table_exists?(:noticed_notifications) ? 0 : 1)' >/dev/null 2>&1; do
+    echo "Waiting for database..."
+    sleep 2
+  done
+fi
+
 exec "$@"
