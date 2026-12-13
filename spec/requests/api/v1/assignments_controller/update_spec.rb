@@ -64,15 +64,30 @@ RSpec.describe Api::V1::AssignmentsController, "#update", type: :request do
       end
     end
 
-    context "when authorized and has access to update assignment" do
+    context "when authorized and tries to update with invalid assignment attributes" do
       before do
         token = get_auth_token(primary_mentor)
         patch "/api/v1/assignments/#{assignment.id}",
               headers: { Authorization: "Token #{token}" },
-              params: update_params, as: :json
+              params: { name: "" }, as: :json
       end
 
-      it "returns the updated assignment" do
+      it "returns status unprocessable_content via invalid_resource!" do
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body).to have_jsonapi_errors
+        expect(response.parsed_body["errors"].first["detail"]).to eq("invalid resource")
+      end
+    end
+
+    context "when authorized and has access to update assignment" do
+      it "updates the assignment once and returns the updated assignment" do
+        token = get_auth_token(primary_mentor)
+        expect do
+          patch "/api/v1/assignments/#{assignment.id}",
+                headers: { Authorization: "Token #{token}" },
+                params: update_params, as: :json
+        end.to have_enqueued_job(AssignmentDeadlineSubmissionJob).once
+
         expect(response).to have_http_status(:accepted)
         expect(response).to match_response_schema("assignment")
         expect(response.parsed_body["data"]["attributes"]["name"]).to eq("test updated")
