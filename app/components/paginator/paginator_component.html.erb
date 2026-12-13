@@ -1,0 +1,18 @@
+<div class="<%= container_class %>">
+  <ul class="pagination justify-content-center">
+    <li class="<%= item_class(previous_path) %>">
+      <% if previous_path %>
+        <%= link_to previous_label, previous_path, class: "page-link" %>
+      <% else %>
+        <span class="page-link"><%= previous_label %></span>
+      <% end %>
+    </li>
+    <li class="<%= item_class(next_path) %>">
+      <% if next_path %>
+        <%= link_to next_label, next_path, class: "page-link" %>
+      <% else %>
+        <span class="page-link"><%= next_label %></span>
+      <% end %>
+    </li>
+  </ul>
+</div>
