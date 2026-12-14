@@ -14,6 +14,11 @@ en:
     security_team_heading: "SECURITY TEAM"
     security_team_description: "Keeping CircuitVerse and its community safe by responding to and resolving security issues."
     security_email_heading: "Report security issues at"
+    security_team_profiles:
+      aboobacker_mk: "CircuitVerse admin and core maintainer, oversees platform security."
+      ruturaj_mohite: "CircuitVerse admin and core maintainer."
+      anas_khan: "Analyses malicious contributions and works on HTTPS and token security."
+      priyank_verma: "Simulator frontend maintainer, led the PolinRider malware cleanup and hardened CI for fork PRs."
     mentors_team_heading: "MENTORS"
     mentors_team_description: "Our mentors support and encourage the professional development of the mentee and provide active guidance to help them for the fruitful development of our community."
     alumni_team_heading: "ALUMNI"

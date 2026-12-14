@@ -9,7 +9,7 @@
       <% members.each do |member| %>
       <div class="team-member-container team-link team-profile-container">
         <div class="team-underline">
-          <a target="_blank" href="<%= member[:link] %>"><%= image_tag member[:img], class: "about-contributor-image" %><p class="team-footer"><%= member[:name] %></p></a>
+          <a target="_blank" href="<%= member[:link] %>"><%= image_tag member[:img], alt: member[:name], class: "about-contributor-image" %><p class="team-footer"><%= member[:name] %></p></a>
         </div>
         <p class="team-profile"><%= member[:profile] %></p>
       </div>

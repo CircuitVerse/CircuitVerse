@@ -40,16 +40,16 @@ class AboutController < ApplicationController
     @security = [
       { name: "Aboobacker MK",
         img: "https://avatars.githubusercontent.com/u/3112976?s=96&v=4", link: "https://github.com/tachyons",
-        profile: "CircuitVerse admin and core maintainer, oversees platform security." },
+        profile: t("about.security_team_profiles.aboobacker_mk") },
       { name: "Ruturaj Mohite",
         img: "https://avatars.githubusercontent.com/u/53974118?v=4", link: "https://github.com/gr455",
-        profile: "CircuitVerse admin and core maintainer." },
+        profile: t("about.security_team_profiles.ruturaj_mohite") },
       { name: "Anas Khan",
         img: "https://avatars.githubusercontent.com/u/83116240?v=4", link: "https://github.com/anxkhn",
-        profile: "Analyses malicious contributions and works on HTTPS and token security." },
+        profile: t("about.security_team_profiles.anas_khan") },
       { name: "Priyank Verma",
         img: "https://avatars.githubusercontent.com/u/143987856?v=4", link: "https://github.com/Me-Priyank",
-        profile: "Simulator frontend maintainer, led the PolinRider malware cleanup and hardened CI for fork PRs." }
+        profile: t("about.security_team_profiles.priyank_verma") }
     ]
 
     @mentors = []
