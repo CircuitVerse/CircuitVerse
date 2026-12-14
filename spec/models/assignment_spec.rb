@@ -49,6 +49,36 @@ RSpec.describe Assignment, type: :model do
       end.to have_enqueued_job(AssignmentDeadlineSubmissionJob).on_queue("default")
     end
 
+    describe "N+1 query prevention in notification callbacks" do
+      before do
+        2.times do
+          FactoryBot.create(:group_member, group: @group, user: FactoryBot.create(:user))
+        end
+        @assignment.reload
+      end
+
+      def count_user_queries
+        count = 0
+        callback = lambda do |_name, _start, _finish, _id, payload|
+          count += 1 if payload[:sql].include?('FROM "users"') && payload[:name] != "SCHEMA"
+        end
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+        count
+      end
+
+      it "eager loads users in notify_recipient without N+1 queries" do
+        expect(count_user_queries { @assignment.notify_recipient }).to eq(1)
+      end
+
+      it "eager loads users in send_new_assignment_mail without N+1 queries" do
+        expect(count_user_queries { @assignment.send_new_assignment_mail }).to eq(1)
+      end
+
+      it "eager loads users in send_update_mail without N+1 queries" do
+        expect(count_user_queries { @assignment.send_update_mail }).to eq(1)
+      end
+    end
+
     describe "#project_order" do
       before do
         @projects = []
