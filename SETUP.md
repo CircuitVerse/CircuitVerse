@@ -76,7 +76,7 @@ bundle exec sidekiq -e production -q default -q mailers -d -L tmp/sidekiq.log
 ```
 
 ## Third Party Services
-The `.env` file only needs to be used if you would like to link to third party services (Facebook, Google, GitHub, Gitlab, Slack, Bugsnap and Recaptcha)
+The `.env` file only needs to be used if you would like to link to third party services (Facebook, Google, GitHub, Gitlab, Slack, Bugsnag and Recaptcha)
 
 1. Create an app on the third party service [(instructions)](https://github.com/CircuitVerse/CircuitVerse/wiki/Create-Apps)
 2. Make the following changes in your Google, Facebook, GitHub or Gitlab app:
