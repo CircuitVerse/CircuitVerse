@@ -119,5 +119,10 @@ jobs:
       - name: Security audit dependencies
         run: bundle exec bundler-audit --update
 
+      - name: Static security scan (Brakeman)
+        run: |
+          gem install brakeman --no-document
+          brakeman --no-pager --no-exit-on-warn
+
       - name: Lint Ruby files
         run: bundle exec rubocop --parallel

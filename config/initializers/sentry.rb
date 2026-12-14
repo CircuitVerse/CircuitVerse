@@ -1,20 +1,18 @@
+# frozen_string_literal: true
+
 Sentry.init do |config|
-  config.dsn = 'https://a9660d5d8964d5b348b07b77691d61a7@o4507251968376832.ingest.de.sentry.io/4507251969949776'
-  config.dsn = ENV['SENTRY_DSN']
-  config.breadcrumbs_logger = [:active_support_logger, :http_logger]
+  config.dsn = ENV.fetch("SENTRY_DSN", nil)
+  config.breadcrumbs_logger = %i[active_support_logger http_logger]
 
-  # Set traces_sample_rate to 1.0 to capture 100%
-  # of transactions for performance monitoring.
-  # We recommend adjusting this value in production.
-  config.traces_sample_rate = 1.0
-  # or
-  config.traces_sampler = lambda do |_context|
-    true
+  traces_rate = ENV.fetch("SENTRY_TRACES_SAMPLE_RATE", "0.1").to_f
+  config.traces_sample_rate = traces_rate
+  config.traces_sampler = lambda do |sampling_context|
+    next 0.0 if sampling_context.dig(:env, "PATH_INFO") == "/up"
+
+    traces_rate
   end
-  # Set profiles_sample_rate to profile 100%
-  # of sampled transactions.
-  # We recommend adjusting this value in production.
-  config.profiles_sample_rate = 1.0
 
-  config.excluded_exceptions += ['ActionController::RoutingError', 'ActiveRecord::RecordNotFound']
+  config.profiles_sample_rate = ENV.fetch("SENTRY_PROFILES_SAMPLE_RATE", "0.1").to_f
+
+  config.excluded_exceptions += %w[ActionController::RoutingError ActiveRecord::RecordNotFound]
 end
