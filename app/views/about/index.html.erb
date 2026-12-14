@@ -28,6 +28,13 @@
           <p><%= t("join_at_slack_description") %></p>
         </a>
       </div>
+      <div class="social-card about-social-card-3">
+        <a class="about-social-anchor" href="mailto:security@circuitverse.org" target="_blank">
+          <%= image_tag "svgs/email.svg", height: "60", width: "60", alt: "Email Icon", class: "social-card-image" %>
+          <h6><%= t("about.security_email_heading") %></h6>
+          <p>security@circuitverse.org</p>
+        </a>
+      </div>
     </div>
   </div>
   <hr>
@@ -49,6 +56,9 @@
         <br><br>
     </div>
   </div>
+  <br><br>
+  <hr>
+  <%= render "about/team_with_profiles", heading: t("about.security_team_heading"), description: t("about.security_team_description"), members: @security %>
   <br><br>
   <hr>
   <div class="container">

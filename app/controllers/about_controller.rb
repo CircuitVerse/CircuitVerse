@@ -37,6 +37,21 @@ class AboutController < ApplicationController
         img: "https://avatars.githubusercontent.com/u/85028179?v=4", link: "https://github.com/hardik17771" }
     ]
 
+    @security = [
+      { name: "Aboobacker MK",
+        img: "https://avatars.githubusercontent.com/u/3112976?s=96&v=4", link: "https://github.com/tachyons",
+        profile: "CircuitVerse admin and core maintainer, oversees platform security." },
+      { name: "Ruturaj Mohite",
+        img: "https://avatars.githubusercontent.com/u/53974118?v=4", link: "https://github.com/gr455",
+        profile: "CircuitVerse admin and core maintainer." },
+      { name: "Anas Khan",
+        img: "https://avatars.githubusercontent.com/u/83116240?v=4", link: "https://github.com/anxkhn",
+        profile: "Analyses malicious contributions and works on HTTPS and token security." },
+      { name: "Priyank Verma",
+        img: "https://avatars.githubusercontent.com/u/143987856?v=4", link: "https://github.com/Me-Priyank",
+        profile: "Simulator frontend maintainer, led the PolinRider malware cleanup and hardened CI for fork PRs." }
+    ]
+
     @mentors = []
 
     @alumni = [
