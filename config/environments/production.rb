@@ -83,9 +83,9 @@ Rails.application.configure do
   config.action_mailer.delivery_method = :ses_v2
   config.action_mailer.ses_v2_settings = { credentials: aws_credentials }
 
-  # Web Push (VAPID) configuration (preserved from Rails 7)
-  config.vapid_public_key = ENV["VAPID_PUBLIC_KEY"] || ""
-  config.vapid_private_key = ENV["VAPID_PRIVATE_KEY"] || ""
+  # Web Push (VAPID) configuration
+  config.vapid_public_key = ENV.fetch("VAPID_PUBLIC_KEY", "")
+  config.vapid_private_key = ENV.fetch("VAPID_PRIVATE_KEY", "")
 
   # CSRF origin check (preserved from Rails 7)
   config.action_controller.forgery_protection_origin_check = false
@@ -98,8 +98,15 @@ Rails.application.configure do
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false
 
-  # Disable ActiveRecord Logging (preserved from Rails 7)
-  config.active_record.logger = nil
+  # Validate runtime secrets on boot without blocking dummy asset precompilation
+  if ENV["SECRET_KEY_BASE_DUMMY"].blank?
+    config.after_initialize do
+      missing = %w[AWS_ACCESS_KEY_ID_SES AWS_SECRET_ACCESS_KEY_SES VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY].select do |key|
+        ENV[key].blank?
+      end
+      Rails.logger&.warn("[Boot] Missing production env vars: #{missing.join(', ')}") if missing.any?
+    end
+  end
 
   # Only use :id for inspections in production (Rails 8 feature)
   config.active_record.attributes_for_inspect = [:id]
