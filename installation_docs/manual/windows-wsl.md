@@ -82,7 +82,7 @@ redis-cli ping
      ```
 - [Node.js 22.x](https://nodejs.org/en/download/)
      ```bash
-      # Install Node.js 20.x using nvm (Node Version Manager)
+      # Install Node.js 22.x using nvm (Node Version Manager)
       curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
       source ~/.bashrc
       nvm install 22
