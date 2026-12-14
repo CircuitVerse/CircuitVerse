@@ -1,0 +1,19 @@
+<div class="container">
+  <div class="row center-row">
+      <div class="col-12 col-sm-12 col-md-12 col-lg-12">
+        <h2 class="main-heading"><%= heading %></h2>
+        <p class="main-description"><%= description %></p>
+      </div>
+  </div>
+  <div class="row center-row teams-section">
+      <% members.each do |member| %>
+      <div class="team-member-container team-link team-profile-container">
+        <div class="team-underline">
+          <a target="_blank" href="<%= member[:link] %>"><%= image_tag member[:img], alt: member[:name], class: "about-contributor-image" %><p class="team-footer"><%= member[:name] %></p></a>
+        </div>
+        <p class="team-profile"><%= member[:profile] %></p>
+      </div>
+      <% end %>
+      <br><br>
+  </div>
+</div>

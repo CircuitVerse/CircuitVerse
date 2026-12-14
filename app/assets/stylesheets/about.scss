@@ -60,6 +60,17 @@
   }
 }
 
+@media (max-width: 1199px) {
+  .about-social-card-1,
+  .about-social-card-2 {
+    margin-bottom: 10px;
+  }
+
+  .about-social-card-3 {
+    margin-top: 10px;
+  }
+}
+
 .teams-section {
   align-items: center;
   display: flex;
@@ -109,4 +120,23 @@
     right: auto;
     width: 100%;
   }
+}
+
+.team-profile-container {
+  align-self: flex-start;
+  height: auto;
+  margin-left: 15px;
+  margin-right: 15px;
+  width: 200px;
+
+  .team-underline {
+    margin: 0 auto;
+    width: 130px;
+  }
+}
+
+.team-profile {
+  font-size: 14px;
+  margin-top: 5px;
+  text-align: center;
 }
