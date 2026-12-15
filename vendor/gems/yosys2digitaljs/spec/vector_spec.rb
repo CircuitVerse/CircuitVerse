@@ -52,6 +52,16 @@ RSpec.describe ThreeValuedLogic::Vector do
       b = described_class.from_string("xx")
       expect((a & b).to_s).to eq("x0")
     end
+
+    it 'preserves unknown bits and width across chained operations' do
+      expect((~(v1 | vx)).to_s).to eq("0x0x")
+      expect((v1 ^ vx).to_s).to eq("xxxx")
+    end
+
+    it 'rejects bitwise operations on different widths' do
+      short = described_class.from_string("01")
+      expect { v1 & short }.to raise_error(ArgumentError, /Vector size mismatch/)
+    end
   end
 
   describe 'Reductions' do
