@@ -6,19 +6,19 @@ class NotifyUser
   # @param [NoticedNotification] notification
   def initialize(notification)
     @notification = notification
+    params = @notification.params
+    params = {} unless params.is_a?(Hash)
+
     # @type [Assignment]
-    @assignment = @notification.params[:assignment]
+    @assignment = params[:assignment]
     # @type [Project]
-    @project = @notification.params[:project]
-    @contest = @notification.params[:contest]
+    @project = params[:project]
+    @contest = params[:contest]
   end
 
-  # @return [Boolean]
+  # @return [Result]
   def call
-    result = type_check
-    return result if result.success == "true"
-
-    false
+    type_check
   end
 
   private
@@ -39,19 +39,27 @@ class NotifyUser
       when "ContestWinnerNotification"
         contest_winner_notification
       else
-        Result.new("false", "no_type", root_path)
+        Result.new("false", "no_type")
       end
     end
 
     def star_notification
-      Result.new("true", "star", @project.author, @project)
+      project_notification("star")
     end
 
     def fork_notification
-      Result.new("true", "fork", @project.author, @project)
+      project_notification("fork")
+    end
+
+    def project_notification(notification_type)
+      return missing_resource unless @project&.author
+
+      Result.new("true", notification_type, @project.author, @project)
     end
 
     def new_assignment_notification
+      return missing_resource unless @assignment&.group
+
       Result.new("true", "new_assignment", @assignment.group, @assignment)
     end
 
@@ -62,10 +70,16 @@ class NotifyUser
     end
 
     def contest_notification
+      return missing_resource unless @contest
+
       Result.new("true", "new_contest", @contest)
     end
 
     def contest_winner_notification
       Result.new("true", "contest_winner")
+    end
+
+    def missing_resource
+      Result.new("false", "resource_missing")
     end
 end

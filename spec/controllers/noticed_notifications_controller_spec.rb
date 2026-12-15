@@ -45,6 +45,26 @@ describe Users::NoticedNotificationsController, type: :request do
       end
     end
 
+    context "when notification params reference a deleted user" do
+      it "marks notification as read and redirects to root" do
+        actor = FactoryBot.create(:user)
+        stale_notification = FactoryBot.create(
+          :noticed_notification,
+          recipient: @owner,
+          type: "ForkNotification",
+          params: { user: actor, project: @project },
+          read_at: nil
+        )
+        actor.delete
+
+        sign_in @owner
+        post mark_as_read_path(id: @owner.id, notification_id: stale_notification)
+
+        expect(stale_notification.reload.read_at).to be_present
+        expect(response).to redirect_to(root_path)
+      end
+    end
+
     context "when another user tries to mark notification (IDOR protection)" do
       it "does not mark notification as read and redirects with error" do
         sign_in @other_user
