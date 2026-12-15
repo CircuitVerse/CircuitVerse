@@ -17,7 +17,7 @@ RSpec.describe Project, type: :model do
     it { is_expected.to have_many(:stars) }
     it { is_expected.to have_many(:collaborations) }
     it { is_expected.to have_many(:collaborators) }
-    it { is_expected.to have_one(:featured_circuit) }
+    it { is_expected.to have_one(:featured_circuit).dependent(:destroy) }
     it { is_expected.to have_many(:noticed_notifications) }
     it { is_expected.to have_one(:contest_winner) }
     it { is_expected.to have_many(:submissions) }
@@ -103,6 +103,16 @@ RSpec.describe Project, type: :model do
           @project.save
         end.to change(FeaturedCircuit, :count).by(-1)
       end
+    end
+  end
+
+  describe "destroy" do
+    it "destroys the featured circuit along with the project" do
+      project = FactoryBot.create(:project, author: @user, project_access_type: "Public")
+      FactoryBot.create(:featured_circuit, project: project)
+
+      expect { project.destroy! }.to change(FeaturedCircuit, :count).by(-1)
+      expect(described_class.exists?(project.id)).to be(false)
     end
   end
 end
