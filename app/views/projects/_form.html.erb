@@ -42,7 +42,7 @@
   </div>
   <div class="field mb-3" id="description">
     <h6><%= form.label :description %></h6>
-    <%= render Editor::TrumbowygComponent.new(content: @project.description) %>
+    <%= render Editor::TrumbowygComponent.new(content: @project.description, aria_label: "Project description") %>
   </div>
   <div class="field mb-3" onclick="beforeSubmit()">
     <%= form.submit class: "btn primary-button" %> &nbsp;

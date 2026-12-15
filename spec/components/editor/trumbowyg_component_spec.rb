@@ -7,6 +7,13 @@ RSpec.describe Editor::TrumbowygComponent, type: :component do
     render_inline(described_class.new(content: "<p>Announcement</p>"))
 
     expect(page).to have_css("textarea#trumbowyg", text: "<p>Announcement</p>")
+    expect(page).to have_css("textarea[aria-label='Rich text editor']")
+  end
+
+  it "renders a custom accessible label" do
+    render_inline(described_class.new(content: "", aria_label: "Project description"))
+
+    expect(page).to have_css("textarea[aria-label='Project description']")
   end
 
   it "renders the Trumbowyg initialization and HTML cleanup script" do
