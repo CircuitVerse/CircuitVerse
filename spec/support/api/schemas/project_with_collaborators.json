@@ -110,6 +110,7 @@
             "type": "object",
             "properties": {
               "name": { "type": "string" },
+              "admin": {"type": "boolean"},
               "locale": {"type": "string"},
 			  "profile_picture": {"type": ["null", "string"]}
             },

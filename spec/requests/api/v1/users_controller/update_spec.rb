@@ -56,6 +56,14 @@ RSpec.describe Api::V1::UsersController, "#update", type: :request do
         expect(response).to match_response_schema("user")
         expect(response.parsed_body["data"]["attributes"]["name"]).to eq("Updated Name")
       end
+
+      it "still includes the user's own private details in the response" do
+        attributes = response.parsed_body["data"]["attributes"]
+
+        expect(attributes["email"]).to eq(user.email)
+        expect(attributes).to have_key("country")
+        expect(attributes).to have_key("educational_institute")
+      end
     end
 
     # There is a image data

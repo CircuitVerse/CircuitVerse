@@ -52,6 +52,29 @@ RSpec.describe Api::V1::CollaboratorsController, "#index", type: :request do
       end
     end
 
+    context "when an admin is a collaborator" do
+      let!(:admin_collaborator) { FactoryBot.create(:user, :admin) }
+
+      before do
+        FactoryBot.create(:collaboration, user: admin_collaborator, project: public_project)
+        token = get_auth_token(author)
+        get "/api/v1/projects/#{public_project.id}/collaborators/",
+            headers: { Authorization: "Token #{token}" }, as: :json
+      end
+
+      it "shows the admin flag without the admin's private details" do
+        expect(response).to have_http_status(:ok)
+
+        admin_json = response.parsed_body["data"].find { |u| u["id"] == admin_collaborator.id.to_s }
+        attributes = admin_json["attributes"]
+
+        expect(attributes["admin"]).to be(true)
+        expect(attributes).not_to have_key("email")
+        expect(attributes).not_to have_key("country")
+        expect(attributes).not_to have_key("educational_institute")
+      end
+    end
+
     context "when fetching project's collaborators which user doesn't have view access to" do
       before do
         # create 3 collaborators for a private project

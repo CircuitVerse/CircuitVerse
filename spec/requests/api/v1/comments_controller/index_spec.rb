@@ -62,6 +62,25 @@ RSpec.describe Api::V1::CommentsController, "#index", type: :request do
       end
     end
 
+    context "when an admin authored a comment on a public project" do
+      let!(:admin_creator) { FactoryBot.create(:user, :admin) }
+
+      before do
+        FactoryBot.create(:comment, creator: admin_creator, thread: public_project.comment_thread)
+        get "/api/v1/threads/#{public_project.comment_thread.id}/comments", as: :json
+      end
+
+      it "does not leak the admin creator's private details anywhere in the payload" do
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include(admin_creator.email)
+
+        creator_relationship = response.parsed_body["data"].first["relationships"]["creator"]
+
+        expect(creator_relationship["data"]["id"]).to eq(admin_creator.id.to_s)
+        expect(creator_relationship["data"]).not_to have_key("attributes")
+      end
+    end
+
     context "when authenticated as user whose private project's comments are fetched" do
       before do
         create_comments_for(private_project)
