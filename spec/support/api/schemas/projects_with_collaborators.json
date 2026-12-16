@@ -108,7 +108,8 @@
           "attributes": {
             "type": "object",
             "properties": {
-              "name": { "type": "string" }
+              "name": { "type": "string" },
+              "admin": { "type": "boolean" }
             },
             "required": ["name"]
           }

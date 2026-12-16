@@ -43,6 +43,14 @@ RSpec.describe Api::V1::ProjectsController, "#check_edit_access", type: :request
         expect(response).to have_http_status(:ok)
         expect(response).to match_response_schema("user")
       end
+
+      it "includes the logged in user's own private details" do
+        attributes = response.parsed_body["data"]["attributes"]
+
+        expect(attributes["email"]).to eq(user.email)
+        expect(attributes).to have_key("country")
+        expect(attributes).to have_key("educational_institute")
+      end
     end
   end
 end

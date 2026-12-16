@@ -47,6 +47,43 @@ RSpec.describe Api::V1::ProjectsController, "#show", type: :request do
       end
     end
 
+    context "when an admin is a collaborator on a public project" do
+      let!(:admin_collaborator) { FactoryBot.create(:user, :admin) }
+
+      before do
+        FactoryBot.create(:collaboration, user: admin_collaborator, project: public_project)
+        get "/api/v1/projects/#{public_project.id}?include=collaborators", as: :json
+      end
+
+      it "does not leak the admin collaborator's private details in the included user" do
+        expect(response).to have_http_status(:ok)
+
+        included_admin = response.parsed_body["included"].find { |u| u["id"] == admin_collaborator.id.to_s }
+        attributes = included_admin["attributes"]
+
+        expect(attributes["admin"]).to be(true)
+        expect(attributes).not_to have_key("email")
+        expect(attributes).not_to have_key("country")
+        expect(attributes).not_to have_key("educational_institute")
+      end
+    end
+
+    # Known leak outside the UserSerializer fix: Api::V1::AuthorSerializer
+    # unconditionally exposes the project author's email. Enable this
+    # example as part of the separate AuthorSerializer issue.
+    context "when a public project's author details are fetched",
+            skip: "AuthorSerializer still exposes author email - separate issue" do
+      before do
+        get "/api/v1/projects/#{public_project.id}?include=author", as: :json
+      end
+
+      it "does not leak the author's email" do
+        included_author = response.parsed_body["included"].find { |u| u["id"] == user.id.to_s }
+
+        expect(included_author["attributes"]).not_to have_key("email")
+      end
+    end
+
     context "when unauthenticated user fetches private project details" do
       before do
         get "/api/v1/projects/#{private_project.id}", as: :json

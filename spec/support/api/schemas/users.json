@@ -13,10 +13,12 @@
             "properties": {
               "name": { "type": "string" },
               "locale": { "type": "string" },
+              "admin": { "type": "boolean" },
 			  "profile_picture": { "type": ["null", "string"] }
             },
             "required": [
-              "name"
+              "name",
+              "admin"
             ]
           }
         },

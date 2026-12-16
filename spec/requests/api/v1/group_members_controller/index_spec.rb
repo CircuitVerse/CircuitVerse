@@ -35,5 +35,23 @@ RSpec.describe Api::V1::GroupMembersController, "#index", type: :request do
         expect(response.parsed_body["data"].length).to eq(3)
       end
     end
+
+    # Known leak outside the UserSerializer fix: Api::V1::GroupMemberSerializer
+    # unconditionally exposes each member's email. Enable this example as
+    # part of the separate GroupMemberSerializer issue.
+    context "when listing members", skip: "GroupMemberSerializer still exposes member email - separate issue" do
+      before do
+        FactoryBot.create(:group_member, group: group, user: FactoryBot.create(:user))
+        token = get_auth_token(primary_mentor)
+        get "/api/v1/groups/#{group.id}/members",
+            headers: { Authorization: "Token #{token}" }, as: :json
+      end
+
+      it "does not leak members' emails" do
+        attributes = response.parsed_body["data"].first["attributes"]
+
+        expect(attributes).not_to have_key("email")
+      end
+    end
   end
 end
