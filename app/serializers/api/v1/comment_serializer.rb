@@ -4,7 +4,7 @@ class Api::V1::CommentSerializer
   include FastJsonapi::ObjectSerializer
 
   attribute :creator_name do |comment|
-    comment.creator.name
+    comment.creator&.name
   end
 
   attribute :upvotes, &:cached_votes_up

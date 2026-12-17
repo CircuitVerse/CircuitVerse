@@ -84,5 +84,20 @@ RSpec.describe Api::V1::CommentsController, "#index", type: :request do
         thread: project.comment_thread
       )
     end
+
+    context "when a commenter's account has been deleted" do
+      before do
+        commenter = FactoryBot.create(:user)
+        FactoryBot.create(:comment, creator: commenter, thread: public_project.comment_thread)
+        commenter.destroy!
+        get "/api/v1/threads/#{public_project.comment_thread.id}/comments", as: :json
+      end
+
+      it "still returns the comment with a null creator_name" do
+        expect(response).to have_http_status(:ok)
+        expect(response).to match_response_schema("comments")
+        expect(response.parsed_body["data"].first["attributes"]["creator_name"]).to be_nil
+      end
+    end
   end
 end
