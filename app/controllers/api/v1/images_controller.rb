@@ -9,6 +9,14 @@ class Api::V1::ImagesController < Api::V1::BaseController
       return api_error(status: 400, errors: "No image provided")
     end
 
+    unless params[:image].content_type.start_with?("image/")
+      return api_error(status: 400, errors: "Only image files are allowed")
+    end
+
+    if params[:image].size > 5.megabytes
+      return api_error(status: 400, errors: "Image size must be less than 5MB")
+    end
+
     blob = ActiveStorage::Blob.create_and_upload!(
       io: params[:image],
       filename: params[:image].original_filename,
