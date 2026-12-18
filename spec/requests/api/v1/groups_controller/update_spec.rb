@@ -61,6 +61,18 @@ RSpec.describe Api::V1::GroupsController, "#update", type: :request do
       end
     end
 
+    it "rejects a blank name without changing the existing group" do
+      token = get_auth_token(primary_mentor)
+      expect do
+        patch "/api/v1/groups/#{group.id}",
+              headers: { Authorization: "Token #{token}" },
+              params: { group: { name: "" } }, as: :json
+      end.not_to(change { group.reload.name })
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.dig("errors", 0, "detail")).to eq("invalid resource")
+    end
+
     context "when authorized and has access to update group details" do
       before do
         FactoryBot.create(:group_member, user: user, group: group)

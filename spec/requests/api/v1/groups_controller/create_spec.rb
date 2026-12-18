@@ -31,6 +31,18 @@ RSpec.describe Api::V1::GroupsController, "#create", type: :request do
       end
     end
 
+    it "rejects a blank name without creating a group" do
+      token = get_auth_token(user)
+      expect do
+        post "/api/v1/groups",
+             headers: { Authorization: "Token #{token}" },
+             params: { group: { name: "" } }, as: :json
+      end.not_to change(Group, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.dig("errors", 0, "detail")).to eq("invalid resource")
+    end
+
     context "when authenticated to create a group" do
       before do
         token = get_auth_token(user)
