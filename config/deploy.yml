@@ -44,7 +44,6 @@ env:
     WEB_CONCURRENCY: auto
     RAILS_MAX_THREADS: "5"
     REDIS_URL: <%= ENV.fetch("REDIS_URL", "redis://circuitverse-redis:6379/0") %>
-    POSTGRES_URL: "postgres://postgres:circuitverse_secure_db_2026@database/circuitverse_production"
     AWS_REGION: 'ap-south-1'
     AWS_REGION_SES: 'ap-south-1'
     CIRCUITVERSE_EMAIL_ID: 'noreply@circuitverse.org'
@@ -54,6 +53,7 @@ env:
     - KAMAL_REGISTRY_PASSWORD
     - RAILS_MASTER_KEY
     - POSTGRES_PASSWORD
+    - POSTGRES_URL
     - AWS_S3_ACCESS_KEY_ID
     - AWS_S3_SECRET_ACCESS_KEY
     - SECRET_KEY_BASE
