@@ -131,12 +131,12 @@ module ThreeValuedLogic
 
     def &(other)
       check_size!(other)
-      Vector.new(@bits, @avec & other.avec, @bvec & other.bvec)
+      with_masks(@avec & other.avec, @bvec & other.bvec)
     end
 
     def |(other)
       check_size!(other)
-      Vector.new(@bits, @avec | other.avec, @bvec | other.bvec)
+      with_masks(@avec | other.avec, @bvec | other.bvec)
     end
 
     def ^(other)
@@ -150,12 +150,12 @@ module ThreeValuedLogic
       new_avec = (a1 | b1) & (a2 ^ b2)
       new_bvec = (a1 & b1) ^ (a2 | b2)
 
-      Vector.new(@bits, new_avec, new_bvec)
+      with_masks(new_avec, new_bvec)
     end
 
     def ~
       mask = (1 << @bits) - 1
-      Vector.new(@bits, ~@bvec & mask, ~@avec & mask)
+      with_masks(~@bvec & mask, ~@avec & mask)
     end
 
     # --- Reductions ---
@@ -235,6 +235,10 @@ module ThreeValuedLogic
     end
 
     private
+
+    def with_masks(avec, bvec)
+      self.class.send(:new, @bits, avec, bvec)
+    end
 
     def check_size!(other)
       raise ArgumentError, "Vector size mismatch: #{@bits} vs #{other.bits}" unless @bits == other.bits
