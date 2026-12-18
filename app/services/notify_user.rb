@@ -13,12 +13,9 @@ class NotifyUser
     @contest = @notification.params[:contest]
   end
 
-  # @return [Boolean]
+  # @return [Result]
   def call
-    result = type_check
-    return result if result.success == "true"
-
-    false
+    type_check
   end
 
   private
@@ -39,15 +36,19 @@ class NotifyUser
       when "ContestWinnerNotification"
         contest_winner_notification
       else
-        Result.new("false", "no_type", root_path)
+        Result.new("false", "no_type")
       end
     end
 
     def star_notification
+      return Result.new("false", "no_type") if @project.nil?
+
       Result.new("true", "star", @project.author, @project)
     end
 
     def fork_notification
+      return Result.new("false", "no_type") if @project.nil?
+
       Result.new("true", "fork", @project.author, @project)
     end
 

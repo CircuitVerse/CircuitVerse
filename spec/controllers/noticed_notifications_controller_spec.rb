@@ -45,6 +45,21 @@ describe Users::NoticedNotificationsController, type: :request do
       end
     end
 
+    context "when the notification's project no longer exists" do
+      it "marks it as read and redirects to the root path" do
+        notification = FactoryBot.create(
+          :noticed_notification,
+          recipient: @owner,
+          params: { user: @other_user, project: nil },
+          read_at: nil
+        )
+        sign_in @owner
+        post mark_as_read_path(id: @owner.id, notification_id: notification)
+        expect(response).to redirect_to(root_path)
+        expect(notification.reload.read_at).not_to be_nil
+      end
+    end
+
     context "when another user tries to mark notification (IDOR protection)" do
       it "does not mark notification as read and redirects with error" do
         sign_in @other_user
