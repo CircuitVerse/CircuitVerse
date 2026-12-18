@@ -118,6 +118,19 @@ describe ProjectsController, type: :request do
         end.to change { @user.projects.count }.by(1)
         expect(@user.projects.order(:created_at).last.forked_project_id).to eq(@project.id)
       end
+
+      it "returns to the original project if its description no longer passes validation" do
+        # Simulate a project saved before the current description filter was in place.
+        @project.update_column(:description, "Ass") # rubocop:disable Rails/SkipsModelValidations
+
+        expect do
+          post create_fork_project_path(@project)
+        end.not_to change(Project, :count)
+
+        expect(response).to redirect_to(user_project_path(@author, @project))
+        follow_redirect!
+        expect(response.body).to include(I18n.t("projects.show.fork_failed"))
+      end
     end
 
     context "fork notification" do
