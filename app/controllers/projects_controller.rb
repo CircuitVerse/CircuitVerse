@@ -61,9 +61,12 @@ class ProjectsController < ApplicationController
 
   def create_fork
     authorize @project
-    @project_new = @project.fork(current_user)
-    @project_new.save!
-    redirect_to user_project_path(current_user, @project_new)
+    forked_project = @project.fork(current_user)
+    redirect_to user_project_path(current_user, forked_project)
+  rescue ActiveRecord::RecordInvalid => e
+    raise unless e.record.is_a?(Project) && e.record.new_record?
+
+    redirect_to user_project_path(@project.author, @project), alert: t("projects.show.fork_failed")
   end
 
   # POST /projects

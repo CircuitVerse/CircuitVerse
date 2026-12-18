@@ -23,6 +23,7 @@ en:
     project_user: "User:"
     user_image: "User Image"
     show:
+      fork_failed: "This project needs to be updated before it can be copied."
       project_author: "Author:"
       project_forked_from: "Forked from:"
       project_access_type: "Project access type:"
