@@ -68,12 +68,7 @@ Password: password
 ```
 
 ### Production
-The following commands should be run for production:
-```
-bundle install --with pg --without development test
-RAILS_ENV=production bundle exec rake assets:precompile
-bundle exec sidekiq -e production -q default -q mailers -d -L tmp/sidekiq.log
-```
+CircuitVerse is deployed to production with [Kamal](https://kamal-deploy.org). See [`docs/KAMAL_DEPLOYMENT.md`](docs/KAMAL_DEPLOYMENT.md) for the setup and deployment steps.
 
 ## Third Party Services
 The `.env` file only needs to be used if you would like to link to third party services (Facebook, Google, GitHub, Gitlab, Slack, Bugsnap and Recaptcha)
