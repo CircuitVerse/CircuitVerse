@@ -9,7 +9,7 @@ This document describes the Kamal 2-based deployment setup for CircuitVerse.
 Kamal 2 is a container orchestration tool designed for deploying Dockerized web applications to bare-metal servers or cloud virtual machines (VPS) with zero downtime.
 
 In CircuitVerse, Kamal 2 manages:
-- **`web` role:** Runs Rails Puma web server (`./bin/rails server -b 0.0.0.0 -p 3000`) on port 3000.
+- **`web` role:** Runs the Rails server behind Thruster (`./bin/thrust ./bin/rails server`) on port 80.
 - **`sidekiq` role:** Runs background job processing (`bundle exec sidekiq -e production -q default -q mailers`).
 - **`kamal-proxy`:** High-performance proxy that replaces Kamal 1's Traefik. It routes HTTP/HTTPS traffic to the active app container, automatically manages Let's Encrypt SSL/TLS certificates, and orchestrates zero-downtime container swaps.
 - **`database` accessory:** PostgreSQL 19 container (`postgres:19-alpine`) running with a persistent volume mounted at `/var/lib/postgresql` and safely bound to localhost (`127.0.0.1:5432:5432`).
@@ -47,18 +47,18 @@ Key settings:
 - **Service Name:** `circuitverse`
 - **Image:** `ghcr.io/circuitverse/circuitverse`
 - **Roles:**
-  - `web`: `cmd: ./bin/rails server -b 0.0.0.0 -p 3000` with host gateway option.
+  - `web`: `cmd: ./bin/thrust ./bin/rails server` with host gateway option.
   - `sidekiq`: `cmd: bundle exec sidekiq -e production -q default -q mailers`.
 - **Proxy:**
-  - `ssl: true`: Provisions automatic Let's Encrypt certificates.
-  - `host`: Target domain (defaults to `staging.circuitverse.org` or can be overridden via `APP_HOST`).
-  - `app_port: 3000`: Points proxy to Puma internal port.
+  - `ssl`: `false` in `deploy.yml`; enabled by the `staging` and `production` destination files, which provision Let's Encrypt certificates.
+  - `host`: Target domain (defaults to `circuitverse.org`, override with `APP_HOST`).
+  - `app_port: 80`: Points the proxy to Thruster inside the container.
   - `forward_headers: true`: Forwards `X-Forwarded-*` headers to Rails.
   - `healthcheck.path: /up`: Checks Rails healthcheck endpoint.
-- **Asset Path:** `/usr/src/app/public/assets` for zero-downtime rolling deploys.
+- **Asset Path:** `/rails/public/assets` for zero-downtime rolling deploys.
 - **Accessories:**
   - `database`: PostgreSQL 19 Alpine container with persistent storage volume and network alias `database`.
-  - `redis`: Redis 7.2 Alpine container with persistent storage volume and network alias `redis`.
+  - `redis`: Redis 8 Alpine container with persistent storage volume and network alias `redis`.
 
 ### Destinations
 - **Staging (`-d staging`):**
@@ -80,8 +80,8 @@ Kamal 2 evaluates `.kamal/secrets` locally before connecting to target servers.
 2. Populate the required environment variables in your shell or `.env`:
    - `KAMAL_REGISTRY_PASSWORD` (GitHub Personal Access Token with package read permissions)
    - `SERVER_IP` (defaults to `43.204.143.31`)
-   - `RAILS_MASTER_KEY` (or ensure `config/master.key` exists)
-   - `POSTGRES_URL`
+   - `RAILS_MASTER_KEY` (optional; read from `config/master.key` by `.kamal/secrets`)
+   - `POSTGRES_URL` (must use the same password as `POSTGRES_PASSWORD`)
    - `SECRET_KEY_BASE`
    - `AWS_S3_ACCESS_KEY_ID` & `AWS_S3_SECRET_ACCESS_KEY`
    - `RECAPTCHA_SITE_KEY` & `RECAPTCHA_SECRET_KEY`
@@ -107,9 +107,10 @@ kamal secrets print
 ### Initial Server Bootstrap (`kamal setup`)
 For a fresh server with Ubuntu and SSH access:
 1. Ensure `circuitverse-production-2026.pem` has strict permissions (`chmod 600 circuitverse-production-2026.pem`). Kamal uses this key automatically for SSH connections to `ubuntu@43.204.143.31`.
-2. Run:
+2. Run the command for the destination you are setting up:
    ```bash
-   kamal setup -d staging
+   kamal setup -d staging      # staging.circuitverse.org
+   kamal setup -d production   # circuitverse.org
    ```
    This command installs Docker on the server, creates the `kamal` network, boots `kamal-proxy`, boots accessories, pushes environment secrets, and deploys the application containers.
 
@@ -118,6 +119,7 @@ If upgrading a server that was previously deployed using Kamal 1 (Traefik):
 1. Kamal 2 provides an in-place upgrade command:
    ```bash
    kamal upgrade -d staging
+   kamal upgrade -d production
    ```
    This stops and removes Traefik, sets up `kamal-proxy`, creates the new network, and reconnects running containers without data loss.
 
