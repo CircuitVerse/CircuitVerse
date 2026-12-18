@@ -122,30 +122,19 @@ export default class ImageAnnotation extends CircuitElement {
 
     async uploadImage() {
         var file = await promptFile("image/*", false);
-        var apiUrl = 'https://api.imgur.com/3/image';
-        var apiKey = '9a33b3b370f1054';
-        var settings = {
-            crossDomain: true,
-            processData: false,
-            contentType: false,
-            type: 'POST',
-            url: apiUrl,
-            headers: {
-            Authorization: 'Client-ID ' + apiKey,
-            Accept: 'application/json',
-            },
-            mimeType: 'multipart/form-data',
-        };
         var formData = new FormData();
         formData.append('image', file);
-        settings.data = formData;
 
-        // Response contains stringified JSON
-        // Image URL available at response.data.link
         showMessage('Uploading Image');
-        var response = await $.ajax(settings);
+        var response = await $.ajax({
+            type: 'POST',
+            url: '/api/v1/images/upload',
+            data: formData,
+            processData: false,
+            contentType: false,
+        });
         showMessage('Image Uploaded');
-        this.imageUrl = JSON.parse(response).data.link;
+        this.imageUrl = response.url;
         this.loadImage();
     }
 

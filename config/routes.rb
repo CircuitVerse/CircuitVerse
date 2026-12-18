@@ -224,6 +224,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      post "/images/upload", to: "images#create"
       post "/auth/login", to: "authentication#login"
       post "/auth/signup", to: "authentication#signup"
       post "/oauth/login", to: "authentication#oauth_login"
