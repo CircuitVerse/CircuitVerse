@@ -212,7 +212,7 @@ GEM
     crack (1.0.1)
       bigdecimal
       rexml
-    crass (1.0.8)
+    crass (1.0.10)
     css_parser (3.3.0)
       addressable
       base64
@@ -489,7 +489,7 @@ GEM
       snaky_hash (~> 2.0, >= 2.0.9)
       version_gem (~> 1.1, >= 1.1.17)
     observer (0.1.2)
-    oj (3.17.5)
+    oj (3.17.7)
       bigdecimal (>= 3.0)
       ostruct (>= 0.2)
     omniauth (2.4.2)
@@ -804,8 +804,8 @@ GEM
       logger
     rugged (1.9.0)
     safely_block (1.0.0)
-    sanitize (7.0.2)
-      crass (~> 1.0.8)
+    sanitize (7.0.4)
+      crass (~> 1.0.9)
       nokogiri (>= 1.19.7)
     securerandom (0.4.1)
     sentry-rails (5.26.0)
