@@ -13,9 +13,9 @@ class Api::V1::ImagesController < Api::V1::BaseController
       return api_error(status: 400, errors: "No image provided")
     end
 
-    content_type = params[:image].content_type.to_s
+    detected_type = Marcel::MimeType.for(params[:image])
 
-    unless ALLOWED_CONTENT_TYPES.include?(content_type)
+    unless ALLOWED_CONTENT_TYPES.include?(detected_type)
       return api_error(status: 400, errors: "Only JPEG, PNG, GIF, WEBP, BMP and AVIF images are allowed")
     end
 
@@ -26,7 +26,7 @@ class Api::V1::ImagesController < Api::V1::BaseController
     blob = ActiveStorage::Blob.create_and_upload!(
       io: params[:image],
       filename: params[:image].original_filename,
-      content_type: content_type
+      content_type: detected_type
     )
 
     render json: { url: url_for(blob) }, status: :ok
