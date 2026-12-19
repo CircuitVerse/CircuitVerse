@@ -18,6 +18,25 @@ RSpec.describe ThreeValuedLogic::Vector do
       v = described_class.from_string("101")
       expect(v.to_s).to eq("101")
     end
+
+    it 'accepts uppercase bases with separators and mixed-case digits' do
+      expect(described_class.from_string("8'Hf_0").to_s).to eq("11110000")
+      expect(described_class.from_string("4'B10xZ").to_s).to eq("10xx")
+      expect(described_class.from_string("6'O17").to_s).to eq("001111")
+      expect(described_class.from_string("8'D42").to_s).to eq("00101010")
+    end
+
+    it 'preserves unknown digits in based literals' do
+      expect(described_class.from_string("8'h?A").to_s).to eq("xxxx1010")
+      expect(described_class.from_string("6'oz7").to_s).to eq("xxx111")
+      expect(described_class.from_string("4'dX").to_s).to eq("xxxx")
+    end
+
+    it 'rejects invalid digits instead of silently coercing them' do
+      %w[4'b1021 3'o8 8'd1a 8'd1x 4'h_].each do |literal|
+        expect { described_class.from_string(literal) }.to raise_error(ArgumentError, "Invalid Verilog string: #{literal}")
+      end
+    end
   end
 
   describe 'Bitwise Operations' do
