@@ -30,10 +30,11 @@ RSpec.describe ThreeValuedLogic::Vector do
       expect(described_class.from_string("8'h?A").to_s).to eq("xxxx1010")
       expect(described_class.from_string("6'oz7").to_s).to eq("xxx111")
       expect(described_class.from_string("4'dX").to_s).to eq("xxxx")
+      expect(described_class.from_string("4'd?").to_s).to eq("xxxx")
     end
 
     it 'rejects invalid digits instead of silently coercing them' do
-      %w[4'b1021 3'o8 8'd1a 8'd1x 4'h_].each do |literal|
+      ["4'b1021", "3'o8", "8'd1a", "8'd1x", "4'h_", "101\n0", "4'hF\n4'h0"].each do |literal|
         expect { described_class.from_string(literal) }.to raise_error(ArgumentError, "Invalid Verilog string: #{literal}")
       end
     end
