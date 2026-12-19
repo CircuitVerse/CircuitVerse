@@ -38,22 +38,33 @@ module ThreeValuedLogic
 
     # --- Parsing Methods ---
 
-    # Parse Verilog-style strings: "32'b101x", "4'hF", "10" (decimal)
-    def self.from_string(str)
-      return from_bin(str) if str.match?(/^[01x]+$/i)
+    # Check the whole literal before conversion. String#to_i accepts a valid prefix.
+    BASED_LITERAL = /\A(\d+)?'?(
+      b[01xz?][01xz?_]* |
+      o[0-7xz?][0-7xz?_]* |
+      h[0-9a-fxz?][0-9a-fxz?_]* |
+      d(?:[0-9][0-9_]*|[xz?]_*)
+    )\z/ix
+    private_constant :BASED_LITERAL
 
-      match = str.match(/^(\d+)?'?(b|h|d|o)([0-9a-fA-FxXzZ_?]+)$/)
+    # Parse Verilog-style strings: "32'b101x", "4'hF", "8'd10" or implicit binary.
+    def self.from_string(str)
+      return from_bin(str) if str.match?(/\A[01x]+\z/i)
+
+      match = BASED_LITERAL.match(str)
       raise ArgumentError, "Invalid Verilog string: #{str}" unless match
 
       size = match[1]&.to_i
-      base = match[2].downcase
-      value = match[3].gsub('_', '')
+      base = match[2][0].downcase
+      value = match[2][1..].delete('_')
 
       case base
       when 'b' then from_bin(value, size)
       when 'h' then from_hex(value, size)
       when 'o' then from_oct(value, size)
-      when 'd' then from_decimal(value, size)
+      when 'd'
+        # A decimal x, z or ? stands for an entirely unknown value.
+        value.match?(/[xz?]/i) ? xes(size || 1) : from_decimal(value, size)
       end
     end
 
