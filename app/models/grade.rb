@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class Grade < ApplicationRecord
-  LETTER_MATCH = /^(A|B|C|D|E|F)$/
-  PERCENT_MATCH = /^[0-9][0-9]?$|^100$/
+  LETTER_MATCH = /\A(A|B|C|D|E|F)\z/
+  PERCENT_MATCH = /\A([0-9][0-9]?|100)\z/
 
   belongs_to :project
   belongs_to :grader, class_name: "User", foreign_key: :user_id
