@@ -41,6 +41,13 @@ RSpec.describe Grade, type: :model do
           @grade.grade = "G"
           expect(@grade).to be_invalid
         end
+
+        it "rejects multiline letter grades" do
+          @grade.grade = "A\ninjected"
+          expect(@grade).to be_invalid
+          @grade.grade = "A\n"
+          expect(@grade).to be_invalid
+        end
       end
 
       context "percent grading scale" do
@@ -59,6 +66,13 @@ RSpec.describe Grade, type: :model do
           @grade.grade = "-1"
           expect(@grade).to be_invalid
           @grade.grade = "A"
+          expect(@grade).to be_invalid
+        end
+
+        it "rejects multiline percent grades" do
+          @grade.grade = "50\nhello"
+          expect(@grade).to be_invalid
+          @grade.grade = "100\n"
           expect(@grade).to be_invalid
         end
       end
