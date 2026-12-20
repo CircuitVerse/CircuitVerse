@@ -33,10 +33,14 @@ class Api::V1::GroupMembersController < Api::V1::BaseController
   # PATCH/PUT /api/v1/group/members/:id
   # Only used to set or revoke mentorship
   def update
-    return head :no_content unless group_member_params[:mentor]
+    update_params = group_member_params
+    return head :no_content if update_params[:mentor].nil?
 
-    @group_member.update(group_member_params)
-    render status: :accepted
+    if @group_member.update(update_params)
+      render json: Api::V1::GroupMemberSerializer.new(@group_member), status: :accepted
+    else
+      invalid_resource!(@group_member.errors)
+    end
   end
 
   # DELETE /api/v1/group/members/:id
