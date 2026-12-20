@@ -22,6 +22,14 @@ RSpec.describe Search::SearchBarComponent, type: :component do
     expect(page).to have_button(type: "submit")
   end
 
+  it "associates the tags filter label with the visible tag text input" do
+    render_inline(described_class.new)
+
+    expect(page).to have_css("label[for='filter_tag']")
+    expect(page).to have_css("input#filter_tag[type='text'].tag-input")
+    expect(page).to have_no_css("input#filter_tag[type='hidden']", visible: :hidden)
+  end
+
   describe "#all_sorting_options" do
     let(:component) { described_class.new }
 
