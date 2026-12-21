@@ -11,6 +11,12 @@ RSpec.describe SortingHelper, type: :helper do
       expect(sort_fields.key?("field3")).to be false
     end
 
+    it "keeps the requested sort priority when filtering unsupported fields" do
+      fields = described_class.sort_fields("-created_at,unknown,view", %i[view created_at])
+
+      expect(fields.to_a).to eq([["created_at", :desc], ["view", :asc]])
+    end
+
     it "returns ordered hash" do
       fields = ["-field1", "field2"]
       ordered_hash = described_class.ordered_hash(fields)
