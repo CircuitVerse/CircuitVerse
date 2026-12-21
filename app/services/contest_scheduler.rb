@@ -5,7 +5,7 @@ class ContestScheduler
     return if contest.completed?
     return if contest.deadline.blank?
 
-    wait_seconds = [(contest.deadline - Time.zone.now).to_i, 0].max
-    ContestDeadlineJob.set(wait: wait_seconds.seconds).perform_later(contest.id)
+    run_at = [contest.deadline, Time.current].max
+    ContestDeadlineJob.set(wait_until: run_at).perform_later(contest.id)
   end
 end
