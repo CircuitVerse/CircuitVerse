@@ -103,7 +103,7 @@ gem "flipper-ui"
 gem "friendly_id", "~> 5.7.0"
 gem "inline_svg"
 gem "jsonapi-serializer"
-gem "jwt", "~> 3.2.0"
+gem "jwt", "~> 3.3.1"
 gem "rails-i18n", "~> 8.1.0"
 gem "recaptcha"
 # NOTE: sprockets-rails is gone. App JS/CSS is bundled with
@@ -181,7 +181,9 @@ gem "noticed", "~> 1.6"
 
 # ActiveStorage AWS S3 + Variant Processing
 gem "aws-sdk-s3", "~> 1.228"
-gem "image_processing", "~> 1.12"
+gem "image_processing", "~> 2.3"
+gem "mini_magick", "~> 5.3", require: false
+gem "ruby-vips", "~> 2.3", require: false
 # Distributed Tracing OTEL ruby
 gem "opentelemetry-sdk", "~> 1.13"
 gem "opentelemetry-exporter-otlp", "~> 0.34.1"

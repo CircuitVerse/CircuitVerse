@@ -5,7 +5,8 @@ module SortingHelper
     allowed = allowed.map(&:to_s)
     fields = sort.to_s.split(",")
     ordered_fields = ordered_hash(fields)
-    ordered_fields.slice(*allowed)
+    # Hash#slice follows its arguments, so keep the client's primary sort key first.
+    ordered_fields.slice(*(ordered_fields.keys & allowed))
   end
 
   def self.ordered_hash(fields)
