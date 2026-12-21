@@ -103,7 +103,7 @@ gem "flipper-ui"
 gem "friendly_id", "~> 5.7.0"
 gem "inline_svg"
 gem "jsonapi-serializer"
-gem "jwt", "~> 3.2.0"
+gem "jwt", "~> 3.3.1"
 gem "rails-i18n", "~> 8.1.0"
 gem "recaptcha"
 # NOTE: sprockets-rails is gone. App JS/CSS is bundled with
