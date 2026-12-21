@@ -20,7 +20,7 @@ PATH
 GEM
   remote: https://rubygems.org/
   specs:
-    action_text-trix (2.1.19)
+    action_text-trix (2.1.20)
       railties
     actioncable (8.1.4.1)
       actionpack (= 8.1.4.1)
@@ -377,7 +377,7 @@ GEM
       bigdecimal (>= 3.1, < 5)
     jsonapi-serializer (2.2.0)
       activesupport (>= 4.2)
-    jwt (3.2.0)
+    jwt (3.3.1)
       base64
     kramdown (2.5.1)
       rexml (>= 3.3.9)
@@ -492,7 +492,7 @@ GEM
     oj (3.17.7)
       bigdecimal (>= 3.0)
       ostruct (>= 0.2)
-    omniauth (2.4.2)
+    omniauth (2.4.3)
       hashie (>= 3.5.2)
       logger
       rack (>= 2.2.8)
@@ -619,10 +619,9 @@ GEM
       mime-types (>= 3.0)
     pp (0.6.4)
       prettyprint
-    premailer (1.27.0)
+    premailer (1.35.0)
       addressable
-      css_parser (>= 1.19.0)
-      htmlentities (>= 4.0.0)
+      css_parser (>= 3.1.0)
     premailer-rails (1.12.0)
       actionmailer (>= 3)
       net-smtp
@@ -1023,7 +1022,7 @@ DEPENDENCIES
   json-jwt
   json-schema
   jsonapi-serializer
-  jwt (~> 3.2.0)
+  jwt (~> 3.3.1)
   language_filter
   listen (>= 3.0.5, < 3.11)
   lookbook (>= 2.2.0)
