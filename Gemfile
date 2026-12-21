@@ -181,7 +181,9 @@ gem "noticed", "~> 1.6"
 
 # ActiveStorage AWS S3 + Variant Processing
 gem "aws-sdk-s3", "~> 1.228"
-gem "image_processing", "~> 1.12"
+gem "image_processing", "~> 2.3"
+gem "mini_magick", "~> 5.3", require: false
+gem "ruby-vips", "~> 2.3", require: false
 # Distributed Tracing OTEL ruby
 gem "opentelemetry-sdk", "~> 1.13"
 gem "opentelemetry-exporter-otlp", "~> 0.34.1"
