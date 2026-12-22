@@ -121,6 +121,18 @@ describe GroupsController, type: :request do
       end
     end
 
+    context "when a concurrent request has already added the user" do
+      it "does not raise an error or add the member twice" do
+        # Simulate the membership being created after the presence check has passed
+        allow(@already_present).to receive(:groups).and_return(Group.none)
+        sign_in @already_present
+        expect do
+          get invite_group_path(id: @group.id, token: @group.group_token)
+        end.not_to(change { [GroupMember.count, @group.reload.group_members_count] })
+        expect(response).to redirect_to(group_path(@group))
+      end
+    end
+
     context "when user enters a expired url" do
       before do
         @group.update(token_expires_at: 1.day.ago)
