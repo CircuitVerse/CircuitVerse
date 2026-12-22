@@ -43,6 +43,21 @@ describe Users::NoticedNotificationsController, type: :request do
         post mark_as_read_path(id: @owner.id, notification_id: @notification)
         expect(@owner.noticed_notifications.read.count).to eq(1)
       end
+
+      it "redirects to the contest page for a ContestNotification" do
+        contest = FactoryBot.create(:contest)
+        contest_notification = FactoryBot.create(
+          :noticed_notification,
+          recipient: @owner,
+          type: "ContestNotification",
+          params: { contest: contest },
+          read_at: nil
+        )
+        sign_in @owner
+        post mark_as_read_path(id: @owner.id, notification_id: contest_notification)
+        expect(contest_notification.reload.read_at).not_to be_nil
+        expect(response).to redirect_to(contest_path(contest))
+      end
     end
 
     context "when another user tries to mark notification (IDOR protection)" do
