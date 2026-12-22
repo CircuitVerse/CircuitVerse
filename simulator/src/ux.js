@@ -499,7 +499,7 @@ export function showProperties(obj) {
         }
 
         $targets.on('keydown', (e) => {
-            if (e.key === 'Enter' && $spinnerInput.length && e.currentTarget === $spinnerInput[0]) {
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && $spinnerInput.length && e.currentTarget === $spinnerInput[0]) {
                 finalizeSpinnerValue();
                 return;
             }
@@ -605,7 +605,7 @@ export function showProperties(obj) {
             }
     });
 
-    $(".moduleProperty input[type='number']").inputSpinner();
+    $(".moduleProperty input[type='number']").attr('data-digit-grouping', 'false').inputSpinner();
     $(".moduleProperty input[type='number']").each(function () {
         bindNumericInputGuards($(this));
     });
