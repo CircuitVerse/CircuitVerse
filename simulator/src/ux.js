@@ -492,14 +492,18 @@ export function showProperties(obj) {
                 ? fallback
                 : clampNumericValue(parseInt(raw, 10), min, max);
             if (nextVal !== undefined) {
+                const valueChanged = String($original.val()) !== String(nextVal);
                 commitNumericValue($original, nextVal);
                 $spinnerInput.val(String(nextVal));
-                $original[0].dispatchEvent(new Event('change', { bubbles: true }));
+                if (valueChanged) {
+                    $original[0].dispatchEvent(new Event('change', { bubbles: true }));
+                }
             }
         }
 
         $targets.on('keydown', (e) => {
-            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && $spinnerInput.length && e.currentTarget === $spinnerInput[0]) {
+            const isComposing = e.isComposing || (e.originalEvent && e.originalEvent.isComposing);
+            if (e.key === 'Enter' && !isComposing && e.keyCode !== 229 && $spinnerInput.length && e.currentTarget === $spinnerInput[0]) {
                 finalizeSpinnerValue();
                 return;
             }
