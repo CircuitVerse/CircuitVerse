@@ -484,7 +484,7 @@ export function showProperties(obj) {
         const $spinnerInput = $original.next('.input-group').find('input');
         const $targets = $spinnerInput.length ? $original.add($spinnerInput) : $original;
 
-        function finalizeSpinnerValue() {
+        function finalizeSpinnerValue(forceDispatch = false) {
             const spinnerVal = $spinnerInput.val();
             const raw = String(spinnerVal === null || spinnerVal === undefined ? '' : spinnerVal).trim();
             const fallback = getFallbackValue($original, min);
@@ -495,7 +495,7 @@ export function showProperties(obj) {
                 const valueChanged = String($original.val()) !== String(nextVal);
                 commitNumericValue($original, nextVal);
                 $spinnerInput.val(String(nextVal));
-                if (valueChanged) {
+                if (forceDispatch || valueChanged) {
                     $original[0].dispatchEvent(new Event('change', { bubbles: true }));
                 }
             }
@@ -504,7 +504,7 @@ export function showProperties(obj) {
         $targets.on('keydown', (e) => {
             const isComposing = e.isComposing || (e.originalEvent && e.originalEvent.isComposing);
             if (e.key === 'Enter' && !isComposing && e.keyCode !== 229 && $spinnerInput.length && e.currentTarget === $spinnerInput[0]) {
-                finalizeSpinnerValue();
+                finalizeSpinnerValue(true);
                 return;
             }
             if (e.ctrlKey || e.metaKey || e.altKey || ALLOWED_CONTROL_KEYS.has(e.key)) {
@@ -552,7 +552,7 @@ export function showProperties(obj) {
                 }
             });
 
-            $spinnerInput.on('focusout', finalizeSpinnerValue);
+            $spinnerInput.on('focusout', () => finalizeSpinnerValue(false));
         }
     }
 
