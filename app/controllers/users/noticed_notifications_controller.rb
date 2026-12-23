@@ -40,7 +40,7 @@ class Users::NoticedNotificationsController < ApplicationController
       when "forum_comment", "forum_thread", "forum_discourse"
         "https://circuitverse.discourse.group"
       when "new_contest"
-        contest_page_path(answer.first_param)
+        contest_path(answer.first_param)
       when "contest_winner"
         featured_circuits_path
       else
