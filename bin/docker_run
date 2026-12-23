@@ -23,22 +23,42 @@ if [ "$DETECTED_OS" = "linux" ]; then
     echo "Docker is not installed. Install docker : https://docs.docker.com/engine/install/"
     exit 0
   fi
+  # Remove stale setup markers from an earlier run
+  rm -f tmp/setup_complete tmp/setup_failed
   # Check if rootless docker is available
   if docker ps &>/dev/null; then
     # Run docker-compose up
-    docker compose up -d --build
+    if ! docker compose up -d --build; then
+      echo "docker compose up failed." >&2
+      docker compose down
+      exit 1
+    fi
     # Run docker-compose exec web bash
     docker compose exec web bin/docker/boot
+    boot_status=$?
     # Run docker-compose down
     docker compose down
+    if [ "$boot_status" -ne 0 ]; then
+      echo "Setup or server start failed with exit code $boot_status." >&2
+      exit "$boot_status"
+    fi
   else
     # Preserve environment variables for sudo
     # Run docker-compose up as root user
-    sudo --preserve-env docker compose up -d --build
+    if ! sudo --preserve-env docker compose up -d --build; then
+      echo "docker compose up failed." >&2
+      sudo --preserve-env docker compose down
+      exit 1
+    fi
     # Run docker-compose exec web bash as root user
     sudo --preserve-env docker compose exec web bin/docker/boot
+    boot_status=$?
     # Run docker-compose down as root user
     sudo --preserve-env docker compose down
+    if [ "$boot_status" -ne 0 ]; then
+      echo "Setup or server start failed with exit code $boot_status." >&2
+      exit "$boot_status"
+    fi
   fi
 fi
 
@@ -57,10 +77,21 @@ if [ "$DETECTED_OS" = "darwin" ]; then
     exit 0
   fi
 
+  # Remove stale setup markers from an earlier run
+  rm -f tmp/setup_complete tmp/setup_failed
   # Run docker-compose up
-  docker compose up -d --build
+  if ! docker compose up -d --build; then
+    echo "docker compose up failed." >&2
+    docker compose down
+    exit 1
+  fi
   # Run docker-compose exec web bash
   docker compose exec web bin/docker/boot
+  boot_status=$?
   # Run docker-compose down
   docker compose down
+  if [ "$boot_status" -ne 0 ]; then
+    echo "Setup or server start failed with exit code $boot_status." >&2
+    exit "$boot_status"
+  fi
 fi

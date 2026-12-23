@@ -1,36 +1,75 @@
-# !/bin/sh
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Remove tmp folder
-rm -rf /circuitverse/tmp
+TMP_DIR="/circuitverse/tmp"
+MARKER="$TMP_DIR/setup_complete"
+FAILED_MARKER="$TMP_DIR/setup_failed"
+CURRENT_STEP="initialization"
 
+# Make sure the tmp folder exists and remove stale setup markers
+mkdir -p "$TMP_DIR"
+rm -f "$MARKER" "$FAILED_MARKER"
+
+on_error() {
+  local exit_code=$?
+  local message="$CURRENT_STEP failed (exit code $exit_code)"
+  echo "Setup failed: $message" >&2
+  echo "$message" > "$FAILED_MARKER" 2>/dev/null || true
+  exit "$exit_code"
+}
+trap on_error ERR
+
+step() {
+  CURRENT_STEP="$1"
+  echo "==> $1"
+}
+
+fail() {
+  echo "Setup failed: $1" >&2
+  echo "$1" > "$FAILED_MARKER" 2>/dev/null || true
+  exit 1
+}
 
 # Install ruby dependencies
+step "Ruby dependency installation"
 gem install bundler
 bundle config set --local without "production"
 bundle config set --local path "/home/vendor/bundle"
 bundle install
+
 # Install node dependencies
+step "Node dependency installation"
 yarn
+
 # Setup database
+step "Database setup"
 bundle exec rails db:create
 bundle exec rails db:schema:load
 bundle exec rails db:migrate
 bundle exec rails db:seed
+
 # generate key-pair for jwt-auth
 # if private.pem and public.pem does not exists
+step "JWT key-pair generation"
 if [ ! -f "/circuitverse/config/private.pem" ] && [ ! -f "/circuitverse/config/public.pem" ]; then
   openssl genrsa -out /circuitverse/config/private.pem 2048
   openssl rsa -in /circuitverse/config/private.pem -outform PEM -pubout -out /circuitverse/config/public.pem
 fi
+
 # Check if `cv-frontend-vue` folder exists
+step "Check cv-frontend-vue submodule"
 if [ ! -f "/circuitverse/cv-frontend-vue/package.json" ]; then
-  echo "cv-frontend-vue folder not found"
-  echo "Use git submodule update --init to clone cv-frontend-vue"
-  exit 1
+  echo "cv-frontend-vue folder not found" >&2
+  echo "Use git submodule update --init to clone cv-frontend-vue" >&2
+  fail "cv-frontend-vue submodule is missing. Run: git submodule update --init"
 fi
 
 # Run `npm install` in `cv-frontend-vue` folder
-cd /circuitverse/cv-frontend-vue && npm install && cd /circuitverse
+step "Frontend Vue dependencies"
+cd /circuitverse/cv-frontend-vue
+npm install
+cd /circuitverse
 
 # Write a tmp file to indicate that setup is complete
-touch /circuitverse/tmp/setup_complete
+touch "$MARKER"
+echo "Setup complete."

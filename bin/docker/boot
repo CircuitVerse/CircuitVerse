@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -uo pipefail
 
 # Delete server.pid if it exists
 rm -f /circuitverse/tmp/pids/server.pid 2>&1
@@ -6,6 +7,11 @@ rm -f /circuitverse/tmp/pids/server.pid 2>&1
 # Run setup
 echo "Setup project"
 ./bin/docker/setup
+setup_status=$?
+if [ "$setup_status" -ne 0 ]; then
+  echo "Setup failed with exit code $setup_status. Skipping server start." >&2
+  exit "$setup_status"
+fi
 
 if [[ "$OPERATING_SYSTEM" == "linux" || "$OPERATING_SYSTEM" == "mac" ]]; then
   if [ ! -d "${HOST_CURRENT_DIRECTORY%/*}" ]; then

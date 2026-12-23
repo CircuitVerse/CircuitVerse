@@ -1,9 +1,29 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -uo pipefail
+
+MARKER="/circuitverse/tmp/setup_complete"
+FAILED_MARKER="/circuitverse/tmp/setup_failed"
+TIMEOUT="${SETUP_TIMEOUT:-1800}"
 
 # Wait for setup to complete
 sleep 2
-while [ ! -e "/circuitverse/tmp/setup_complete" ]; do
+elapsed=0
+while true; do
+  if [ -e "$FAILED_MARKER" ]; then
+    echo "Docker setup failed: $(cat "$FAILED_MARKER")" >&2
+    exit 1
+  fi
+  if [ -e "$MARKER" ]; then
+    break
+  fi
+  if [ "$elapsed" -ge "$TIMEOUT" ]; then
+    echo "Timed out after ${TIMEOUT}s waiting for Docker setup." >&2
+    echo "The setup did not finish and $MARKER is missing." >&2
+    echo "Run bin/docker/boot again and check the setup output for errors." >&2
+    exit 1
+  fi
   sleep 1
+  elapsed=$((elapsed + 1))
 done
 # Set bundle path
 bundle config set --local path "/home/vendor/bundle"
