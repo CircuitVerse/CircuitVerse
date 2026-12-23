@@ -94,6 +94,8 @@ RSpec.describe Api::V1::CommentsController, "#index", type: :request do
       end
 
       it "still returns the comment with a null creator_name" do
+        expect(response.parsed_body["data"].first["attributes"]["has_edit_access"]).to be false
+        expect(response.parsed_body["data"].first["attributes"]["has_delete_access"]).to be false
         expect(response).to have_http_status(:ok)
         expect(response).to match_response_schema("comments")
         expect(response.parsed_body["data"].first["attributes"]["creator_name"]).to be_nil
