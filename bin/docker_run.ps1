@@ -2,14 +2,21 @@
 $env:NON_ROOT_USERNAME = "root";
 $env:NON_ROOT_GROUPNAME = "root";
 $env:OPERATING_SYSTEM = "windows";
-$env:PWD = (Get-Location).Path;
 $env:CURRENT_UID = "0";
 $env:CURRENT_GID = "0";
+
+# Resolve the repository root from the script location, not from the working directory.
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$TmpDir = Join-Path $RepoRoot "tmp"
+
+# Run Docker Compose from the repository root, even if invoked from elsewhere.
+Set-Location -LiteralPath $RepoRoot
+$env:PWD = $RepoRoot
 
 # Check if docker is available
 if (Get-Command -Name "docker" -ErrorAction SilentlyContinue) {
     # Remove stale setup markers from an earlier run
-    Remove-Item -Force -ErrorAction SilentlyContinue "tmp/setup_complete", "tmp/setup_failed"
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TmpDir "setup_complete"), (Join-Path $TmpDir "setup_failed")
 
     # Run docker-compose up
     docker compose up -d --build
@@ -39,4 +46,5 @@ if (Get-Command -Name "docker" -ErrorAction SilentlyContinue) {
 }
 else {
     Write-Output "Docker is not available. Follow this documentation to install docker: https://docs.docker.com/desktop/install/windows-install/"
+    exit 1
 }

@@ -3,7 +3,27 @@ set -uo pipefail
 
 MARKER="/circuitverse/tmp/setup_complete"
 FAILED_MARKER="/circuitverse/tmp/setup_failed"
-TIMEOUT="${SETUP_TIMEOUT:-1800}"
+DEFAULT_TIMEOUT=1800
+
+# Use the default only when SETUP_TIMEOUT is unset. An empty value is invalid.
+if [ -z "${SETUP_TIMEOUT+x}" ]; then
+  TIMEOUT="$DEFAULT_TIMEOUT"
+else
+  TIMEOUT="$SETUP_TIMEOUT"
+fi
+
+# SETUP_TIMEOUT must be a positive integer. Zero is rejected, not treated as
+# an immediate timeout.
+case "$TIMEOUT" in
+  ''|*[!0-9]*|0*)
+    echo "Invalid SETUP_TIMEOUT value: '$TIMEOUT'. Use a positive integer number of seconds (for example, 1800)." >&2
+    exit 1
+    ;;
+esac
+if [ "${#TIMEOUT}" -gt 9 ]; then
+  echo "Invalid SETUP_TIMEOUT value: '$TIMEOUT'. The value must be 999999999 seconds or less." >&2
+  exit 1
+fi
 
 # Wait for setup to complete
 sleep 2

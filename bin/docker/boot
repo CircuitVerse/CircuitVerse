@@ -25,6 +25,11 @@ fi
 
 # Start server
 ./bin/dev
+server_status=$?
+if [ "$server_status" -ne 0 ]; then
+  echo "Development server failed with exit code $server_status." >&2
+  exit "$server_status"
+fi
 
 # If exited from server, open a shell
 /bin/bash

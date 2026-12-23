@@ -6,18 +6,17 @@ MARKER="$TMP_DIR/setup_complete"
 FAILED_MARKER="$TMP_DIR/setup_failed"
 CURRENT_STEP="initialization"
 
-# Make sure the tmp folder exists and remove stale setup markers
-mkdir -p "$TMP_DIR"
-rm -f "$MARKER" "$FAILED_MARKER"
-
 on_error() {
   local exit_code=$?
+  # Disable the trap so an error in this handler cannot call it again.
+  trap - ERR
   local message="$CURRENT_STEP failed (exit code $exit_code)"
   echo "Setup failed: $message" >&2
   echo "$message" > "$FAILED_MARKER" 2>/dev/null || true
+  # Do not leave a stale success marker behind.
+  rm -f "$MARKER" 2>/dev/null || true
   exit "$exit_code"
 }
-trap on_error ERR
 
 step() {
   CURRENT_STEP="$1"
@@ -29,6 +28,14 @@ fail() {
   echo "$1" > "$FAILED_MARKER" 2>/dev/null || true
   exit 1
 }
+
+# Install the error trap before any filesystem operation.
+trap on_error ERR
+
+# Remove stale markers, then make sure the tmp folder exists.
+step "tmp directory setup"
+rm -f "$MARKER" "$FAILED_MARKER"
+mkdir -p "$TMP_DIR"
 
 # Install ruby dependencies
 step "Ruby dependency installation"
