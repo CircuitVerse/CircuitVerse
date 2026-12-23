@@ -39,7 +39,9 @@ while true; do
   if [ "$elapsed" -ge "$TIMEOUT" ]; then
     echo "Timed out after ${TIMEOUT}s waiting for Docker setup." >&2
     echo "The setup did not finish and $MARKER is missing." >&2
-    echo "Run bin/docker/boot again and check the setup output for errors." >&2
+    echo "Helper services stop when this wait fails; rerunning bin/docker/boot alone does not restart them." >&2
+    echo "Wait until the current Docker launcher has finished and exited before you run it again." >&2
+    echo "Then run the launcher again (bin/docker_run on Linux/macOS, bin/docker_run.ps1 on Windows) from the repository root to restart all services and retry setup." >&2
     exit 1
   fi
   sleep 1

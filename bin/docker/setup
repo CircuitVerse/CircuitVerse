@@ -6,16 +6,29 @@ MARKER="$TMP_DIR/setup_complete"
 FAILED_MARKER="$TMP_DIR/setup_failed"
 CURRENT_STEP="initialization"
 
-on_error() {
-  local exit_code=$?
-  # Disable the trap so an error in this handler cannot call it again.
-  trap - ERR
-  local message="$CURRENT_STEP failed (exit code $exit_code)"
+record_failure() {
+  local exit_code="$1"
+  local message="$2"
   echo "Setup failed: $message" >&2
   echo "$message" > "$FAILED_MARKER" 2>/dev/null || true
   # Do not leave a stale success marker behind.
   rm -f "$MARKER" 2>/dev/null || true
   exit "$exit_code"
+}
+
+on_error() {
+  local exit_code=$?
+  # Disable traps so an error in this handler cannot call it again.
+  trap - ERR INT TERM HUP
+  record_failure "$exit_code" "$CURRENT_STEP failed (exit code $exit_code)"
+}
+
+on_signal() {
+  local signal_name="$1"
+  local exit_code="$2"
+  # Disable traps so an error in this handler cannot call it again.
+  trap - ERR INT TERM HUP
+  record_failure "$exit_code" "$CURRENT_STEP interrupted by SIG$signal_name (exit code $exit_code)"
 }
 
 step() {
@@ -24,13 +37,17 @@ step() {
 }
 
 fail() {
-  echo "Setup failed: $1" >&2
-  echo "$1" > "$FAILED_MARKER" 2>/dev/null || true
-  exit 1
+  # Disable traps so an error in this handler cannot call it again.
+  trap - ERR INT TERM HUP
+  record_failure 1 "$1"
 }
 
-# Install the error trap before any filesystem operation.
+# Install error and signal traps before any filesystem operation.
+# Exit codes are 128 + signal number: INT=2, TERM=15, HUP=1.
 trap on_error ERR
+trap 'on_signal INT 130' INT
+trap 'on_signal TERM 143' TERM
+trap 'on_signal HUP 129' HUP
 
 # Remove stale markers, then make sure the tmp folder exists.
 step "tmp directory setup"
