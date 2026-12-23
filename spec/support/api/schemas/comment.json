@@ -9,7 +9,7 @@
         "attributes": {
           "type": "object",
           "properties": {
-            "creator_name": { "type": "string" },
+            "creator_name": { "type": ["null", "string"] },
             "upvotes": { "type": "integer" },
             "downvotes": { "type": "integer" },
             "vote_status": { "type": ["null", "string"] },

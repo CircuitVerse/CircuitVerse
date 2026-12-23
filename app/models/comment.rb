@@ -60,6 +60,7 @@ class Comment < ApplicationRecord
   end
 
   def can_be_edited_by?(user)
+    return false if user.nil?
     return true if thread.can_be_edited_by?(user)
     return false if thread.closed? || deleted?
 
@@ -67,6 +68,7 @@ class Comment < ApplicationRecord
   end
 
   def can_be_deleted_by?(user)
+    return false if user.nil?
     return true if thread.can_be_edited_by?(user)
     return false if thread.closed? || user != creator
 

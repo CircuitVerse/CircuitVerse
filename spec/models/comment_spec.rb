@@ -75,6 +75,15 @@ RSpec.describe Comment, type: :model do
       expect(comment.can_be_edited_by?(user)).to be false
       expect(comment.can_be_deleted_by?(user)).to be false
     end
+
+    it "blocks anonymous edits and deletes when the creator account is deleted" do
+      comment
+      user.destroy
+      comment.reload
+      expect(comment.creator).to be_nil
+      expect(comment.can_be_edited_by?(nil)).to be false
+      expect(comment.can_be_deleted_by?(nil)).to be false
+    end
   end
 
   describe "voting" do
