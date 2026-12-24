@@ -19,3 +19,6 @@ amazon_custom:
   secret_access_key: <%= ENV["AWS_S3_SECRET_ACCESS_KEY"] %>
   region: <%= ENV["AWS_S3_REGION"] %>
   bucket: <%= ENV["AWS_S3_BUCKET_NAME"] %>
+  upload:
+    metadata:
+      cache_control: "public, max-age=31536000, immutable"
