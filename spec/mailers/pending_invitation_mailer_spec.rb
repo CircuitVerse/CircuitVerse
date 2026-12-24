@@ -9,11 +9,33 @@ RSpec.describe PendingInvitationMailer, type: :mailer do
   end
 
   describe "#new_pending_email" do
-    let(:mail) { described_class.new_pending_email(@pending_invitation) }
+    context "for a group invitation" do
+      let(:mail) { described_class.new_pending_email(@pending_invitation) }
 
-    it "sends new assignment mail" do
-      expect(mail.to).to eq([@pending_invitation.email])
-      expect(mail.subject).to eq("Added to a group in CircuitVerse ")
+      it "sends group pending invitation mail" do
+        expect(mail.to).to eq([@pending_invitation.email])
+        expect(mail.subject).to eq("Added to a group in CircuitVerse ")
+        expect(mail.body.encoded).to include(@group.name)
+      end
+    end
+
+    context "for an organization invitation" do
+      let(:organization) { FactoryBot.create(:organization, name: "Test Organization") }
+      let(:org_invitation) do
+        FactoryBot.create(
+          :pending_invitation,
+          group: nil,
+          organization: organization,
+          role: OrganizationMember.roles[:member]
+        )
+      end
+      let(:mail) { described_class.new_pending_email(org_invitation) }
+
+      it "sends organization pending invitation mail without raising" do
+        expect(mail.to).to eq([org_invitation.email])
+        expect(mail.subject).to eq("Invited to #{organization.name} on CircuitVerse")
+        expect(mail.body.encoded).to include(organization.name)
+      end
     end
   end
 end
