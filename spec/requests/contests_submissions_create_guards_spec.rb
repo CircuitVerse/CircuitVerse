@@ -23,7 +23,7 @@ RSpec.describe "Contest submissions create guards", type: :request do
 
   it "redirects when submitting a duplicate project to the same contest" do
     author  = create(:user)
-    project = create(:project, author: author)
+    project = create(:project, :public, author: author)
     create(:submission, contest: contest, project: project)
 
     sign_in author

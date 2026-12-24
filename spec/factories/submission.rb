@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :submission do
     association :contest
-    association :project
+    project { association :project, :public }
     association :user
 
     trait :with_private_project do

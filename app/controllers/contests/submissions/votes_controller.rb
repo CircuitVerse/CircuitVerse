@@ -8,6 +8,7 @@ class Contests::Submissions::VotesController < ApplicationController
 
   def create
     redirect_to contest_path(@contest), alert: t(".voting_closed") and return if @contest.completed?
+    redirect_to contest_path(@contest), alert: t(".not_public") and return unless @submission.project.public?
 
     user_votes = current_user.votes_for_contest(@contest.id)
 

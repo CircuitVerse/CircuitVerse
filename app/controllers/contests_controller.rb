@@ -22,6 +22,7 @@ class ContestsController < ApplicationController
   def show
     @user_submission = @contest.submissions.where(user_id: current_user&.id)
     @submissions     = @contest.submissions
+                               .joins(:project).merge(Project.open)
                                .where.not(user_id: current_user&.id)
                                .paginate(page: params[:page])
                                .limit(6)
@@ -35,6 +36,7 @@ class ContestsController < ApplicationController
 
   def leaderboard
     @submissions = @contest.submissions
+                           .joins(:project).merge(Project.open)
                            .includes(project: :author)
                            .order(submission_votes_count: :desc, created_at: :asc)
   end

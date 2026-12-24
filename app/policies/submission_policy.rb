@@ -10,7 +10,7 @@ class SubmissionPolicy < ApplicationPolicy
   end
 
   def create?
-    user.projects.exists?(id: submission.project_id)
+    user.projects.open.exists?(id: submission.project_id)
   end
 
   def destroy?

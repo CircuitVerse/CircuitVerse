@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe "Contests::Submissions#create happy path", type: :request do
   let(:user)    { create(:user) }
   let(:contest) { create(:contest, status: :live) }
-  let(:project) { create(:project, author: user) }
+  let(:project) { create(:project, :public, author: user) }
 
   before { sign_in user }
 

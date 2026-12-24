@@ -8,8 +8,8 @@ describe "Contests Leaderboard", type: :system do
     author_a = create(:user, name: "Alpha")
     author_b = create(:user, name: "Beta")
 
-    p_a = create(:project, author: author_a, name: "AlphaProj")
-    p_b = create(:project, author: author_b, name: "BetaProj")
+    p_a = create(:project, :public, author: author_a, name: "AlphaProj")
+    p_b = create(:project, :public, author: author_b, name: "BetaProj")
 
     create(:submission, contest: contest, project: p_a,
                         submission_votes_count: 3, created_at: 2.hours.ago)
