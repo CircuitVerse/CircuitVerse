@@ -26,15 +26,21 @@ RSpec.describe PendingInvitationMailer, type: :mailer do
           :pending_invitation,
           group: nil,
           organization: organization,
-          role: OrganizationMember.roles[:member]
+          role: OrganizationMember.roles[:mentor]
         )
       end
       let(:mail) { described_class.new_pending_email(org_invitation) }
 
-      it "sends organization pending invitation mail without raising" do
+      it "sends organization pending invitation mail with role without raising" do
         expect(mail.to).to eq([org_invitation.email])
         expect(mail.subject).to eq("Invited to #{organization.name} on CircuitVerse")
         expect(mail.body.encoded).to include(organization.name)
+        expect(mail.body.encoded).to include("mentor")
+      end
+
+      it "defaults to member when role is nil" do
+        org_invitation.update!(role: nil)
+        expect(mail.body.encoded).to include("member")
       end
     end
   end

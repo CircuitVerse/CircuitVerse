@@ -10,7 +10,7 @@
         You have been added to a new group named <%= @group.name %> by <%= User.find_by(id: @group.primary_mentor_id)&.name %>.<br><br>
         Sign up with CircuitVerse to explore the digital world. You can use the group once you have signed up with CircuitVerse.
       <% elsif @organization.present? %>
-        You have been invited to join the organization <%= @organization.name %> on CircuitVerse.<br><br>
+        You have been invited to join the organization <%= @organization.name %> as <%= @role %> on CircuitVerse.<br><br>
         Sign up with CircuitVerse to explore the digital world. You will be added to the organization once you have signed up with CircuitVerse.
       <% else %>
         You have been invited to CircuitVerse.<br><br>
