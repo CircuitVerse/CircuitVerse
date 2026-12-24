@@ -36,7 +36,7 @@ Before making a pull request, it is a good idea to check that all tests are pass
 
 - To run the Rails system tests, run `bundle exec rspec`.
 - To run tests for the legacy simulator in `simulator/`, run `yarn test` from the repository root.
-- To run tests for the Vue simulator, change to `cv-frontend-vue/` and run `npm test`. To run a specific test project, use `npm run test:src` or `npm run test:v1`.
+- To run tests for the Vue simulator, change to `cv-frontend-vue/`, run `npm install` to install its dependencies, then run `npm test`. To run a specific test project, use `npm run test:src` or `npm run test:v1`.
 
 **Note:** To pass the system tests, you need the [Chrome Browser](https://www.google.com/chrome/) installed. For docker based setup, you can ignore this.
 
