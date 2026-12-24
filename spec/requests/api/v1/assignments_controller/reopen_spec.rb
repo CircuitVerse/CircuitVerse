@@ -47,11 +47,12 @@ RSpec.describe Api::V1::AssignmentsController, "#reopen", type: :request do
               headers: { Authorization: "Token #{token}" }, as: :json
       end
 
-      it "returns status conflict" do
+                  it "returns status conflict" do
         expect(response).to have_http_status(:conflict)
-        expect(response.parsed_body).to have_jsonapi_errors
+        expect(response.parsed_body).to have_jsonapi_error("Assignment is already opened!")
       end
     end
+
 
     context "when authorized but tries to reopen non existent assignment" do
       before do
