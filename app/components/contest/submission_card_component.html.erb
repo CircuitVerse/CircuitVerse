@@ -21,7 +21,7 @@
         <a  class="previewButton btn primary-button"
             data-bs-toggle="modal"
             data-bs-target="#projectModal"
-            data-project="<%= @submission.project.to_json %>">
+            data-project="<%= @submission.project.slice(:id, :slug, :author_id).to_json %>">
           <%= t("contest.view") %>
         </a>
         <% project = @submission.project %>

@@ -6,7 +6,7 @@ describe "Contests", type: :system do
   before do
     @contest = FactoryBot.create(:contest, status: :live)
     @user    = FactoryBot.create(:user)
-    @project = FactoryBot.create(:project, author: @user)
+    @project = FactoryBot.create(:project, :public, author: @user)
     system_sign_in @user
   end
 

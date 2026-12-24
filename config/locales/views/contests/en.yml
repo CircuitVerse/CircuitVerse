@@ -99,6 +99,7 @@ en:
       create:
         success: "Submission was successfully added."
         unauthorized_project: "You can't submit someone else's project."
+        private_project: "Only public projects can be submitted."
         duplicate_submission: "This project is already submitted in Contest #%{contest_id}"
       destroy:
         success: "Submission was successfully removed."
@@ -106,6 +107,7 @@ en:
       votes:
         create:
           voting_closed: "Voting is closed."
+          not_public: "This entry is no longer public."
           all_votes_used: "You have used all your votes!"
           already_voted: "You have already cast a vote for this submission!"
           success: "You have successfully voted the submission, Thanks! Votes remaining: %{votes_remaining}"

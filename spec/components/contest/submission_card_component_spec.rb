@@ -44,6 +44,18 @@ RSpec.describe Contest::SubmissionCardComponent, type: :component do
       expect(page).to have_css("a.previewButton", text: "View")
       expect(page).not_to have_link("Withdraw")
     end
+
+    it "exposes only the fields the preview needs in data-project" do
+      project    = create(:project, :public, description: "secret notes")
+      submission = create(:submission, project: project)
+
+      render_inline described_class.new(submission: submission,
+                                        contest: submission.contest,
+                                        current_user: create(:user))
+
+      data = JSON.parse(page.find("a.previewButton[data-project]")["data-project"])
+      expect(data.keys).to contain_exactly("id", "slug", "author_id")
+    end
   end
 
   context "when contest is completed and current user is the author" do

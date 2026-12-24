@@ -7,7 +7,7 @@ class Contests::SubmissionsController < ApplicationController
   before_action :set_contest
 
   def new
-    @projects = current_user.projects
+    @projects = current_user.projects.open
     @submission = @contest.submissions.new
   end
 
@@ -22,7 +22,7 @@ class Contests::SubmissionsController < ApplicationController
     if @submission.save
       redirect_to contest_path(@contest), notice: t(".success")
     else
-      @projects = current_user.projects
+      @projects = current_user.projects.open
       render :new, status: :unprocessable_content
     end
   end
@@ -48,7 +48,8 @@ class Contests::SubmissionsController < ApplicationController
     end
 
     def redirect_unauthorized_project
-      redirect_to contest_path(@contest), alert: t(".unauthorized_project")
+      key = current_user.projects.exists?(id: @submission.project_id) ? ".private_project" : ".unauthorized_project"
+      redirect_to contest_path(@contest), alert: t(key)
     end
 
     def redirect_duplicate_submission
