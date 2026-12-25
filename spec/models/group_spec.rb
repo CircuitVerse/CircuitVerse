@@ -38,4 +38,27 @@ RSpec.describe Group, type: :model do
         .and change(group, :token_expires_at)
     end
   end
+
+  describe "#add_member_to_organization" do
+    let(:organization) { FactoryBot.create(:organization) }
+    let(:group) { FactoryBot.create(:group, primary_mentor: @primary_mentor, organization: organization) }
+    let(:user) { FactoryBot.create(:user) }
+
+    it "keeps the existing membership when a concurrent request adds the user first" do
+      membership = FactoryBot.create(:organization_member, organization: organization, user: user, role: :mentor)
+      lookups = 0
+      # The first lookup misses, as if the membership was committed right after it
+      allow(group.organization.organization_members).to receive(:find_by).and_wrap_original do |find_by, *args|
+        lookups += 1
+        find_by.call(*args) if lookups > 1
+      end
+
+      expect(group.add_member_to_organization(user)).to eq(membership)
+      expect(organization.organization_members.where(user: user).pluck(:role)).to eq(["mentor"])
+    end
+
+    it "raises when the membership is invalid for another reason" do
+      expect { group.add_member_to_organization(nil) }.to raise_error(ActiveRecord::RecordInvalid)
+    end
+  end
 end

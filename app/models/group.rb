@@ -29,6 +29,9 @@ class Group < ApplicationRecord
     organization.organization_members.find_or_create_by!(user: user) do |member|
       member.role = :member
     end
+  rescue ActiveRecord::RecordInvalid
+    # A concurrent request may have added the user after the lookup above
+    organization.organization_members.find_by(user: user) || raise
   end
 
   def reset_group_token

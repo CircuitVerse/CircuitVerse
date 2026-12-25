@@ -56,9 +56,21 @@ class Api::V1::GroupMembersController
         else
           # create group_member for existent users
           @added_mails.push(email)
-          GroupMember.where(group_id: @group.id, user_id: user.id).first_or_create
+          add_group_member(user)
         end
       end
     end
+
+    private
+
+      # Group members must also belong to the group's organization, if it has one
+      # @param [User] user
+      # @return [void]
+      def add_group_member(user)
+        ActiveRecord::Base.transaction do
+          GroupMember.find_or_create_by!(group_id: @group.id, user_id: user.id)
+          @group.add_member_to_organization(user)
+        end
+      end
   end
 end
