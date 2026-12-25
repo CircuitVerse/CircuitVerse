@@ -68,7 +68,7 @@ class Api::V1::GroupMembersController
       # @return [void]
       def add_group_member(user)
         ActiveRecord::Base.transaction do
-          GroupMember.where(group_id: @group.id, user_id: user.id).first_or_create!
+          GroupMember.find_or_create_by!(group_id: @group.id, user_id: user.id)
           @group.add_member_to_organization(user)
         end
       end
