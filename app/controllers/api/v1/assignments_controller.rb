@@ -53,7 +53,7 @@ class Api::V1::AssignmentsController < Api::V1::BaseController
   # PATCH /api/v1/assignments/:id/reopen
   def reopen
     if @assignment.status == "open"
-      api_error(status: 409, errors: "Project is already opened!")
+      api_error(status: 409, errors: "Assignment is already opened!")
     else
       @assignment.status = "open"
       @assignment.deadline = 1.day.from_now
