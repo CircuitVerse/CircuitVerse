@@ -31,9 +31,7 @@ class ProjectPolicy < ApplicationPolicy
   def check_view_access?
     project.project_access_type != "Private" ||
       (!user.nil? && project.author_id == user.id) ||
-      (!user.nil? && !project.assignment_id.nil? &&
-      ((project.assignment.group.primary_mentor_id == user.id) ||
-      project.assignment.group.group_members.exists?(user_id: user.id, mentor: true))) ||
+      assignment_view_access? ||
       (!user.nil? && Collaboration.exists?(project_id: project.id, user_id: user.id)) ||
       (!user.nil? && user.admin?)
   end
@@ -76,4 +74,23 @@ class ProjectPolicy < ApplicationPolicy
   def author_access?
     (user.present? && user.admin?) || project.author_id == (user.present? && user.id)
   end
+
+  private
+
+    def assignment_view_access?
+      return false if user.nil? || project.assignment_id.nil?
+
+      group = project.assignment&.group
+      return false unless group
+
+      group.primary_mentor_id == user.id ||
+        group.group_members.exists?(user_id: user.id, mentor: true) ||
+        org_manage_assignment?(group)
+    end
+
+    def org_manage_assignment?(group)
+      return false unless group&.organization
+
+      OrganizationGroupPolicy.new(user, group).manage_assignments?
+    end
 end
