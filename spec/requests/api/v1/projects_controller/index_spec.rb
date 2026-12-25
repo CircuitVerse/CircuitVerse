@@ -70,11 +70,13 @@ RSpec.describe Api::V1::ProjectsController, "#index", type: :request do
         end
       end
 
-      it "returns the first page when a JSON body sends false as the page number" do
-        get "/api/v1/projects", params: { page: { number: false } }, as: :json
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body["data"].length).to eq(2)
-        expect(response.parsed_body["links"]["self"]).to end_with("page[number]=1")
+      [false, 0.000002].each do |page_number|
+        it "returns the first page when a JSON body sends #{page_number} as the page number" do
+          get "/api/v1/projects", params: { page: { number: page_number } }, as: :json
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body["data"].length).to eq(2)
+          expect(response.parsed_body["links"]["self"]).to end_with("page[number]=1")
+        end
       end
     end
 
