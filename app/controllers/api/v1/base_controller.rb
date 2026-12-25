@@ -67,8 +67,9 @@ class Api::V1::BaseController < ActionController::API
   end
 
   def paginate(resource)
+    # will_paginate raises a RangeError for page numbers below 1
     resource.paginate(
-      page: (params.to_unsafe_h.dig("page", "number") || 1).to_i,
+      page: [params.to_unsafe_h.dig("page", "number").to_i, 1].max,
       per_page: (params.to_unsafe_h.dig("page", "size") || DEFAULT_PER_PAGE).to_i
     )
   end
