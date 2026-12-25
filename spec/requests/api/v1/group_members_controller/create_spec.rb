@@ -63,6 +63,37 @@ RSpec.describe Api::V1::GroupMembersController, "#create", type: :request do
       end
     end
 
+    context "when the group belongs to an organization" do
+      let!(:organization) { FactoryBot.create(:organization) }
+      let!(:group) { FactoryBot.create(:group, primary_mentor: primary_mentor, organization: organization) }
+
+      it "adds the new group member to the organization as a member" do
+        expect { add_members }.to change(GroupMember, :count).by(1)
+                                                             .and change(OrganizationMember, :count).by(1)
+        expect(organization.organization_members.find_by(user: existing_user).role).to eq("member")
+      end
+
+      it "keeps the role of a user who is already in the organization" do
+        FactoryBot.create(:organization_member, organization: organization, user: existing_user, role: :mentor)
+
+        expect { add_members }.not_to change(OrganizationMember, :count)
+        expect(group.group_members.exists?(user: existing_user)).to be(true)
+        expect(organization.organization_members.find_by(user: existing_user).role).to eq("mentor")
+      end
+    end
+
+    context "when the group does not belong to an organization" do
+      it "does not create an organization membership" do
+        expect { add_members }.not_to change(OrganizationMember, :count)
+      end
+    end
+
+    def add_members
+      post "/api/v1/groups/#{group.id}/members",
+           headers: { Authorization: "Token #{get_auth_token(primary_mentor)}" },
+           params: create_params, as: :json
+    end
+
     def create_params
       {
         emails: "test@test.com, newuser@test.com, invalid"
