@@ -26,25 +26,26 @@
         </a>
         <% project = @submission.project %>
 
-        <% if @current_user && project.author == @current_user && @contest.live? %>
-          <%= link_to "#",
-                      class:  "previewButton btn primary-button danger-primary-button withdraw-button",
-                      id:     "withdraw-submission-#{@submission.id}",
-                      data:   { bs_toggle:  "modal",
-                                bs_target:  "#withdraw-submission-confirmation-modal",
-                                contest:    @contest,
-                                submission: @submission,
-                                submission_id: @submission.id } do %>
-            <%= t("contest.withdraw") %>
-          <% end %>
-
-        <% elsif @current_user && project.author != @current_user && @contest.live? %>
-          <%= link_to contest_submission_votes_path(@contest.id, @submission.id),
-                      class:  "previewButton btn primary-button vote-button",
-                      id:     "vote-submission-#{@submission.id}",
-                      method: :post,
-                      data:   { submission_id: @submission.id } do %>
-            <%= t("contest.vote") %>
+        <% if @current_user && @contest.live? %>
+          <% if project.author == @current_user %>
+            <%= link_to "#",
+                        class:  "previewButton btn primary-button danger-primary-button withdraw-button",
+                        id:     "withdraw-submission-#{@submission.id}",
+                        data:   { bs_toggle:  "modal",
+                                  bs_target:  "#withdraw-submission-confirmation-modal",
+                                  contest:    @contest,
+                                  submission: @submission,
+                                  submission_id: @submission.id } do %>
+              <%= t("contest.withdraw") %>
+            <% end %>
+          <% else %>
+            <%= link_to contest_submission_votes_path(@contest.id, @submission.id),
+                        class:  "previewButton btn primary-button vote-button",
+                        id:     "vote-submission-#{@submission.id}",
+                        method: :post,
+                        data:   { submission_id: @submission.id } do %>
+              <%= t("contest.vote") %>
+            <% end %>
           <% end %>
         <% end %>
       </div>
