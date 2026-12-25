@@ -56,6 +56,30 @@ RSpec.describe Api::V1::ProjectsController, "#index", type: :request do
       end
     end
 
+    context "when the page number is not a positive integer" do
+      before do
+        FactoryBot.create_list(:project, 2, project_access_type: "Public")
+      end
+
+      %w[0 -1 abc].each do |page_number|
+        it "returns the first page for page number #{page_number}" do
+          get "/api/v1/projects", params: { page: { number: page_number } }
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body["data"].length).to eq(2)
+          expect(response.parsed_body["links"]["self"]).to end_with("page[number]=1")
+        end
+      end
+
+      [false, 0.000002].each do |page_number|
+        it "returns the first page when a JSON body sends #{page_number} as the page number" do
+          get "/api/v1/projects", params: { page: { number: page_number } }, as: :json
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body["data"].length).to eq(2)
+          expect(response.parsed_body["links"]["self"]).to end_with("page[number]=1")
+        end
+      end
+    end
+
     context "when authenticated with user who has authored a project" do
       before do
         # creates 2 public projects
