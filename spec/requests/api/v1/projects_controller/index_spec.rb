@@ -69,6 +69,13 @@ RSpec.describe Api::V1::ProjectsController, "#index", type: :request do
           expect(response.parsed_body["links"]["self"]).to end_with("page[number]=1")
         end
       end
+
+      it "returns the first page when a JSON body sends false as the page number" do
+        get "/api/v1/projects", params: { page: { number: false } }, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["data"].length).to eq(2)
+        expect(response.parsed_body["links"]["self"]).to end_with("page[number]=1")
+      end
     end
 
     context "when authenticated with user who has authored a project" do
