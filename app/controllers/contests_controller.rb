@@ -20,8 +20,12 @@ class ContestsController < ApplicationController
   end
 
   def show
-    @user_submission = @contest.submissions.where(user_id: current_user&.id)
+    project_includes = submission_project_includes
+    @user_submission = @contest.submissions
+                               .includes(project: project_includes)
+                               .where(user_id: current_user&.id)
     @submissions     = @contest.submissions
+                               .includes(project: project_includes)
                                .where.not(user_id: current_user&.id)
                                .paginate(page: params[:page])
                                .limit(6)
@@ -47,5 +51,13 @@ class ContestsController < ApplicationController
 
     def set_user_count
       @user_count = Rails.cache.fetch("users/total_count", expires_in: 10.minutes) { User.count }
+    end
+
+    def submission_project_includes
+      if current_user && @contest.live?
+        [:author, { circuit_preview_attachment: :blob }]
+      else
+        { circuit_preview_attachment: :blob }
+      end
     end
 end
