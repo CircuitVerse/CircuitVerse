@@ -3,6 +3,8 @@
 require "rails_helper"
 
 describe CommentsController, type: :request do
+  include ActiveJob::TestHelper
+
   let(:author) { FactoryBot.create(:user) }
   let(:project) { FactoryBot.create(:project, author: author, project_access_type: "Public") }
   let(:thread) { project.comment_thread }
@@ -17,6 +19,39 @@ describe CommentsController, type: :request do
 
     context "when authenticated" do
       before { sign_in author }
+
+      it "notifies all existing subscribers and excludes the creator" do
+        subscriber = FactoryBot.create(:user)
+        second_subscriber = FactoryBot.create(:user)
+        thread.subscribe(author)
+        thread.subscribe(subscriber)
+        thread.subscribe(second_subscriber)
+
+        perform_enqueued_jobs do
+          post comment_thread_comments_path(thread), params: { comment: { body: "hello" } }
+        end
+
+        expect(subscriber.noticed_notifications.where(type: "CommentNotification").count).to eq(1)
+        expect(second_subscriber.noticed_notifications.where(type: "CommentNotification").count).to eq(1)
+        expect(author.noticed_notifications.where(type: "CommentNotification")).to be_empty
+      end
+
+      it "does not notify subscribers when comment creation fails" do
+        subscriber = FactoryBot.create(:user)
+        second_subscriber = FactoryBot.create(:user)
+        thread.subscribe(author)
+        thread.subscribe(subscriber)
+        thread.subscribe(second_subscriber)
+
+        perform_enqueued_jobs do
+          post comment_thread_comments_path(thread), params: { comment: { body: "" } }
+        end
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(subscriber.noticed_notifications).to be_empty
+        expect(second_subscriber.noticed_notifications).to be_empty
+        expect(author.noticed_notifications).to be_empty
+      end
 
       it "creates a comment and renders it" do
         expect do

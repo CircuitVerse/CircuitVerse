@@ -3,6 +3,8 @@
 require "rails_helper"
 
 RSpec.describe Comment, type: :model do
+  include ActiveJob::TestHelper
+
   let(:user) { FactoryBot.create(:user) }
   let(:project) { FactoryBot.create(:project, project_access_type: "Public") }
   let(:thread) { project.comment_thread }
@@ -19,6 +21,38 @@ RSpec.describe Comment, type: :model do
       duplicate = FactoryBot.build(:comment, thread: thread, creator: user, body: existing.body)
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:body]).to include("is a duplicate of another comment.")
+    end
+  end
+
+  describe "notifications" do
+    let(:subscriber) { FactoryBot.create(:user) }
+    let(:second_subscriber) { FactoryBot.create(:user) }
+
+    before do
+      thread.subscribe(user)
+      thread.subscribe(subscriber)
+      thread.subscribe(second_subscriber)
+    end
+
+    it "notifies all subscribers once and excludes the creator" do
+      perform_enqueued_jobs do
+        FactoryBot.create(:comment, thread: thread, creator: user)
+      end
+
+      expect(subscriber.noticed_notifications.where(type: "CommentNotification").count).to eq(1)
+      expect(second_subscriber.noticed_notifications.where(type: "CommentNotification").count).to eq(1)
+      expect(user.noticed_notifications.where(type: "CommentNotification")).to be_empty
+    end
+
+    it "does not notify subscribers when the comment is not saved" do
+      invalid_comment = FactoryBot.build(:comment, thread: thread, creator: user, body: "")
+
+      perform_enqueued_jobs do
+        expect(invalid_comment.save).to be false
+      end
+
+      expect(subscriber.noticed_notifications).to be_empty
+      expect(second_subscriber.noticed_notifications).to be_empty
     end
   end
 
