@@ -486,7 +486,11 @@ export function showProperties(obj) {
 
         function finalizeSpinnerValue(forceDispatch = false) {
             const spinnerVal = $spinnerInput.val();
-            const raw = String(spinnerVal === null || spinnerVal === undefined ? '' : spinnerVal).trim();
+            const raw = String(spinnerVal === null || spinnerVal === undefined ? '' : spinnerVal).trim()
+                .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => {
+                    const code = c.charCodeAt(0);
+                    return String(code <= 0x0669 ? code - 0x0660 : code - 0x06F0);
+                });
             const fallback = getFallbackValue($original, min);
             const nextVal = !/^\d+$/.test(raw)
                 ? fallback
@@ -540,7 +544,9 @@ export function showProperties(obj) {
         });
 
         if ($spinnerInput.length) {
-            $spinnerInput.on('input', () => {
+            let composing = false;
+
+            const sanitizeSpinnerInput = () => {
                 const raw = $spinnerInput.val();
                 const cleaned = raw.replace(/\D/g, '');
                 if (cleaned !== raw) {
@@ -550,6 +556,22 @@ export function showProperties(obj) {
                     commitNumericValue($original, max);
                     $spinnerInput.val(String(max));
                 }
+            };
+
+            $spinnerInput.on('compositionstart', () => {
+                composing = true;
+            });
+
+            $spinnerInput.on('compositionend', () => {
+                composing = false;
+                sanitizeSpinnerInput();
+            });
+
+            $spinnerInput.on('input', (e) => {
+                if (composing || e.isComposing || (e.originalEvent && e.originalEvent.isComposing)) {
+                    return;
+                }
+                sanitizeSpinnerInput();
             });
 
             $spinnerInput.on('focusout', () => finalizeSpinnerValue(false));
