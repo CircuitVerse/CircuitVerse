@@ -397,28 +397,208 @@ export function showProperties(obj) {
         });
     }
 
-    function checkValidBitWidth() {
-        const selector = $("[name='newBitWidth']");
-        if (selector === undefined
-            || selector.val() > 32
-            || selector.val() < 1
-            || !$.isNumeric(selector.val())) {
-            // fallback to previously saves state
-            selector.val(selector.attr('old-val'));
-        } else {
-            selector.attr('old-val', selector.val());
+    const ALLOWED_CONTROL_KEYS = new Set([
+        'Backspace',
+        'Delete',
+        'Tab',
+        'Enter',
+        'Escape',
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowUp',
+        'ArrowDown',
+        'Home',
+        'End',
+    ]);
+
+    function getNumericBounds($input) {
+        const minAttr = $input.attr('min');
+        const maxAttr = $input.attr('max');
+        const min = minAttr !== undefined && minAttr !== '' && !Number.isNaN(Number(minAttr))
+            ? Number(minAttr)
+            : undefined;
+        const max = maxAttr !== undefined && maxAttr !== '' && !Number.isNaN(Number(maxAttr))
+            ? Number(maxAttr)
+            : undefined;
+        return { min, max };
+    }
+
+    function getFallbackValue($input, min) {
+        const oldValAttr = $input.attr('old-val');
+        return oldValAttr !== undefined && oldValAttr !== '' && /^\d+$/.test(oldValAttr)
+            ? Number(oldValAttr)
+            : min;
+    }
+
+    function commitNumericValue($input, value) {
+        $input.val(value);
+        $input.attr('old-val', value);
+        if (typeof $input[0].setValue === 'function') {
+            $input[0].setValue(value);
+        }
+        return { valid: true, value };
+    }
+
+    function clampNumericValue(num, min, max) {
+        let clamped = num;
+        if (min !== undefined && clamped < min) clamped = min;
+        if (max !== undefined && clamped > max) clamped = max;
+        return clamped;
+    }
+
+    function validateNumericPropertyInput($input, { clampMin = false, revertOnEmpty = false } = {}) {
+        const { min, max } = getNumericBounds($input);
+        const inputVal = $input.val();
+        const raw = String(inputVal === null || inputVal === undefined ? '' : inputVal).trim();
+        const fallback = getFallbackValue($input, min);
+
+        if (!/^\d+$/.test(raw)) {
+            if (revertOnEmpty && fallback !== undefined) {
+                return commitNumericValue($input, fallback);
+            }
+            return { valid: false, value: fallback };
+        }
+
+        const num = parseInt(raw, 10);
+        if (max !== undefined && num > max) {
+            return commitNumericValue($input, max);
+        }
+        if (min !== undefined && num < min) {
+            if (clampMin) {
+                return commitNumericValue($input, min);
+            }
+            return { valid: false, value: fallback };
+        }
+
+        $input.attr('old-val', num);
+        return { valid: true, value: num };
+    }
+
+    function bindNumericInputGuards($original) {
+        const { min, max } = getNumericBounds($original);
+        const initialVal = $original.val();
+        if (initialVal !== undefined && /^\d+$/.test(String(initialVal).trim())) {
+            $original.attr('old-val', parseInt(initialVal, 10));
+        }
+
+        const $spinnerInput = $original.next('.input-group').find('input');
+        const $targets = $spinnerInput.length ? $original.add($spinnerInput) : $original;
+
+        function normalizeLocaleDigits(value) {
+            return String(value === null || value === undefined ? '' : value)
+                .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => {
+                    const code = c.charCodeAt(0);
+                    return String(code <= 0x0669 ? code - 0x0660 : code - 0x06F0);
+                });
+        }
+
+        function finalizeSpinnerValue(forceDispatch = false) {
+            const raw = normalizeLocaleDigits($spinnerInput.val()).trim();
+            const fallback = getFallbackValue($original, min);
+            const nextVal = !/^\d+$/.test(raw)
+                ? fallback
+                : clampNumericValue(parseInt(raw, 10), min, max);
+            if (nextVal !== undefined) {
+                const valueChanged = String($original.val()) !== String(nextVal);
+                commitNumericValue($original, nextVal);
+                $spinnerInput.val(String(nextVal));
+                if (forceDispatch || valueChanged) {
+                    $original[0].dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        }
+
+        $targets.on('keydown', (e) => {
+            const isComposing = e.isComposing || (e.originalEvent && e.originalEvent.isComposing);
+            if (e.key === 'Enter' && !isComposing && e.keyCode !== 229 && $spinnerInput.length && e.currentTarget === $spinnerInput[0]) {
+                finalizeSpinnerValue(true);
+                return;
+            }
+            if (e.ctrlKey || e.metaKey || e.altKey || ALLOWED_CONTROL_KEYS.has(e.key)) {
+                return;
+            }
+            if (!/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        $targets.on('paste', (e) => {
+            const clipboard = (e.originalEvent && e.originalEvent.clipboardData) || window.clipboardData;
+            if (!clipboard) return;
+            const pasted = clipboard.getData('text');
+            const digitsOnly = normalizeLocaleDigits(pasted).replace(/\D/g, '');
+            if (digitsOnly !== pasted) {
+                e.preventDefault();
+                if (!digitsOnly) return;
+                const el = e.currentTarget;
+                const start = el.selectionStart !== null && el.selectionStart !== undefined ? el.selectionStart : el.value.length;
+                const end = el.selectionEnd !== null && el.selectionEnd !== undefined ? el.selectionEnd : el.value.length;
+                let nextVal = normalizeLocaleDigits(
+                    el.value.slice(0, start) + digitsOnly + el.value.slice(end),
+                ).replace(/\D/g, '');
+                if (max !== undefined && nextVal !== '' && parseInt(nextVal, 10) > max) {
+                    nextVal = String(max);
+                }
+                el.value = nextVal;
+                $original.val(nextVal);
+                if (typeof $original[0].setValue === 'function') {
+                    $original[0].setValue(nextVal);
+                }
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+
+        if ($spinnerInput.length) {
+            let composing = false;
+
+            const sanitizeSpinnerInput = () => {
+                const raw = $spinnerInput.val();
+                const cleaned = normalizeLocaleDigits(raw).replace(/\D/g, '');
+                if (cleaned !== raw) {
+                    $spinnerInput.val(cleaned);
+                }
+                if (cleaned !== '' && max !== undefined && parseInt(cleaned, 10) > max) {
+                    commitNumericValue($original, max);
+                    $spinnerInput.val(String(max));
+                }
+            };
+
+            $spinnerInput.on('compositionstart', () => {
+                composing = true;
+            });
+
+            $spinnerInput.on('compositionend', () => {
+                composing = false;
+                sanitizeSpinnerInput();
+            });
+
+            $spinnerInput.on('input', (e) => {
+                if (composing || e.isComposing || (e.originalEvent && e.originalEvent.isComposing)) {
+                    return;
+                }
+                sanitizeSpinnerInput();
+            });
+
+            $spinnerInput.on('focusout', () => finalizeSpinnerValue(false));
         }
     }
 
-    $('.objectPropertyAttribute').on('change keyup paste click', function () {
-        checkValidBitWidth();
+    $('.objectPropertyAttribute').on('change keyup paste click', function (event) {
+        let { value } = this;
+        if (this.type === 'number') {
+            const shouldFinalize = event.type === 'change';
+            const result = validateNumericPropertyInput($(this), {
+                clampMin: shouldFinalize,
+                revertOnEmpty: shouldFinalize,
+            });
+            if (!result.valid) {
+                return;
+            }
+            value = result.value;
+        }
         scheduleUpdate();
         updateCanvasSet(true);
         wireToBeCheckedSet(1);
-        let { value } = this;
-        if (this.type === 'number') {
-            value = parseFloat(value);
-        }
         if (simulationArea.lastSelected && simulationArea.lastSelected[this.name]) {
             simulationArea.lastSelected[this.name](value);
             // Commented out due to property menu refresh bug
@@ -456,7 +636,10 @@ export function showProperties(obj) {
             }
     });
 
-    $(".moduleProperty input[type='number']").inputSpinner();
+    $(".moduleProperty input[type='number']").attr('data-digit-grouping', 'false').inputSpinner();
+    $(".moduleProperty input[type='number']").each(function () {
+        bindNumericInputGuards($(this));
+    });
 }
 
 /**
