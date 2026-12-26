@@ -1,5 +1,5 @@
 /* eslint-disable class-methods-use-this */
-import { Controller } from 'stimulus';
+import { Controller } from '@hotwired/stimulus';
 
 const MAX_LINKS = 5;
 

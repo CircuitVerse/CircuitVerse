@@ -34,7 +34,6 @@ gem "propshaft"
 # See https://github.com/rails/execjs#readme for more supported runtimes
 # gem 'therubyracer', platforms: :ruby
 
-# Turbolinks is served from npm (see app/javascript) instead of the asset pipeline
 gem 'redcarpet', '~> 3.3', '>= 3.3.4'
 # Build JSON APIs with ease. Read more: https://github.com/rails/jbuilder
 gem "jbuilder", "~> 2.15"
