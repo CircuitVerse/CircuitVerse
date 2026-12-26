@@ -484,13 +484,16 @@ export function showProperties(obj) {
         const $spinnerInput = $original.next('.input-group').find('input');
         const $targets = $spinnerInput.length ? $original.add($spinnerInput) : $original;
 
-        function finalizeSpinnerValue(forceDispatch = false) {
-            const spinnerVal = $spinnerInput.val();
-            const raw = String(spinnerVal === null || spinnerVal === undefined ? '' : spinnerVal).trim()
+        function normalizeLocaleDigits(value) {
+            return String(value === null || value === undefined ? '' : value)
                 .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (c) => {
                     const code = c.charCodeAt(0);
                     return String(code <= 0x0669 ? code - 0x0660 : code - 0x06F0);
                 });
+        }
+
+        function finalizeSpinnerValue(forceDispatch = false) {
+            const raw = normalizeLocaleDigits($spinnerInput.val()).trim();
             const fallback = getFallbackValue($original, min);
             const nextVal = !/^\d+$/.test(raw)
                 ? fallback
@@ -523,14 +526,16 @@ export function showProperties(obj) {
             const clipboard = (e.originalEvent && e.originalEvent.clipboardData) || window.clipboardData;
             if (!clipboard) return;
             const pasted = clipboard.getData('text');
-            const digitsOnly = pasted.replace(/\D/g, '');
+            const digitsOnly = normalizeLocaleDigits(pasted).replace(/\D/g, '');
             if (digitsOnly !== pasted) {
                 e.preventDefault();
                 if (!digitsOnly) return;
                 const el = e.currentTarget;
                 const start = el.selectionStart !== null && el.selectionStart !== undefined ? el.selectionStart : el.value.length;
                 const end = el.selectionEnd !== null && el.selectionEnd !== undefined ? el.selectionEnd : el.value.length;
-                let nextVal = el.value.slice(0, start) + digitsOnly + el.value.slice(end);
+                let nextVal = normalizeLocaleDigits(
+                    el.value.slice(0, start) + digitsOnly + el.value.slice(end),
+                ).replace(/\D/g, '');
                 if (max !== undefined && nextVal !== '' && parseInt(nextVal, 10) > max) {
                     nextVal = String(max);
                 }
@@ -548,7 +553,7 @@ export function showProperties(obj) {
 
             const sanitizeSpinnerInput = () => {
                 const raw = $spinnerInput.val();
-                const cleaned = raw.replace(/\D/g, '');
+                const cleaned = normalizeLocaleDigits(raw).replace(/\D/g, '');
                 if (cleaned !== raw) {
                     $spinnerInput.val(cleaned);
                 }
