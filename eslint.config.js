@@ -4,7 +4,7 @@ const globals = require('globals');
 
 const sharedRules = {
     // Match repository conventions from the previous .eslintrc.json configuration.
-    indent: ['error', 4, { SwitchCase: 1 }],
+    indent: ['error', 4],
     'no-undef': 'off',
     'max-len': 'off',
     'no-var': 'off',
@@ -35,6 +35,7 @@ const sharedRules = {
     'no-extend-native': 'error',
     'no-global-assign': 'error',
     'no-lonely-if': 'error',
+    'no-loop-func': 'error',
     'no-multi-assign': 'error',
     'no-negated-condition': 'off',
     'no-nested-ternary': 'error',
@@ -47,7 +48,11 @@ const sharedRules = {
         'LabeledStatement',
         'WithStatement',
     ],
+    'no-return-assign': ['error', 'always'],
+    'no-self-compare': 'error',
+    'no-sequences': 'error',
     'no-shadow': 'error',
+    'no-throw-literal': 'error',
     'no-underscore-dangle': ['error', { allowAfterThis: false }],
     'no-unused-expressions': 'error',
     'no-use-before-define': ['error', { functions: true, classes: true, variables: true }],
@@ -55,6 +60,7 @@ const sharedRules = {
     'prefer-const': ['error', { destructuring: 'any', ignoreReadBeforeAssign: true }],
     'prefer-template': 'error',
     quotes: ['error', 'single', { avoidEscape: true }],
+    radix: 'error',
     semi: ['error', 'always'],
     'space-before-blocks': 'error',
     'space-infix-ops': 'error',
@@ -70,9 +76,11 @@ const sharedRules = {
         },
     ],
     'import/first': 'error',
+    'import/named': 'error',
     'import/no-cycle': ['error', { maxDepth: '∞' }],
     'import/no-named-as-default': 'error',
     'import/no-named-as-default-member': 'error',
+    'import/no-unresolved': ['error', { commonjs: true, caseSensitive: true }],
     'import/prefer-default-export': 'error',
 };
 
