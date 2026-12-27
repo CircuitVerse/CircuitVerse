@@ -24,8 +24,9 @@ RSpec.describe Api::V1::UsersController, "#me", type: :request do
         get "/api/v1/me", headers: { Authorization: "Token #{token}" }, as: :json
       end
 
-      it "returns 401 :unauthorized" do
+      it "returns 401 :unauthorized and should have jsonapi errors" do
         expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body).to have_jsonapi_errors
       end
     end
 
