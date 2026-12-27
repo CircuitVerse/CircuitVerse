@@ -70,7 +70,7 @@ class NotifyUser
     end
 
     def comment_notification
-      project = @comment&.thread&.project
+      project = @comment&.thread&.commontable
       return Result.new("false", "no_type") unless project
 
       Result.new("true", "comment", project.author, project)
