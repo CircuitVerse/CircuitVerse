@@ -188,10 +188,14 @@ class Api::V1::ProjectsController < Api::V1::BaseController
     end
 
     def attach_new_preview_if_provided
-      @project.circuit_preview.purge if @project.circuit_preview.attached?
-      io_image_file = parse_image_data_url(params[:image])
-      attach_circuit_preview(@project, io_image_file)
-    end
+    return if params[:image].blank?
+
+    @project.circuit_preview.purge if @project.circuit_preview.attached?
+    io_image_file = parse_image_data_url(params[:image])
+    return unless io_image_file
+
+    attach_circuit_preview(@project, io_image_file)
+  end
 
     def set_project
       if params[:user_id]
@@ -219,12 +223,14 @@ class Api::V1::ProjectsController < Api::V1::BaseController
     private_constant :DATA_URL_PREFIX
 
     def parse_image_data_url(data_url)
-      str = data_url[DATA_URL_PREFIX.length..]
-      return nil if str.to_s.empty?
+    return nil unless data_url.is_a?(String) && data_url.start_with?(DATA_URL_PREFIX)
 
-      jpeg = Base64.decode64(str)
-      StringIO.new(jpeg)
-    end
+    str = data_url[DATA_URL_PREFIX.length..]
+    return nil if str.blank?
+
+    jpeg = Base64.decode64(str)
+    StringIO.new(jpeg)
+  end
 
     def attach_circuit_preview(project, image_file)
       return unless image_file
