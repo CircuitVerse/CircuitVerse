@@ -17,6 +17,18 @@ RSpec.describe Api::V1::UsersController, "#me", type: :request do
       end
     end
 
+    context "when the token's user has been deleted" do
+      before do
+        token = get_auth_token(user)
+        user.destroy!
+        get "/api/v1/me", headers: { Authorization: "Token #{token}" }, as: :json
+      end
+
+      it "returns 401 :unauthorized" do
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
     context "when authenticated" do
       before do
         token = get_auth_token(user)
