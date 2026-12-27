@@ -335,19 +335,25 @@ export default class CircuitElement {
             if (this.clicked) {
                 this.wasClicked = true;
                 if (this.click) this.click();
-                if (simulationArea.shiftDown || simulationArea.multiSelectMode) {
+                if (simulationArea.shiftDown) {
                     simulationArea.lastSelected = undefined;
                     if (simulationArea.multipleObjectSelections.contains(this)) {
                         simulationArea.multipleObjectSelections.clean(this);
                     } else {
                         simulationArea.multipleObjectSelections.push(this);
                     }
+                } else if (simulationArea.multiSelectMode) {
+                   if (simulationArea.multipleObjectSelections.contains(this)) {
+                       simulationArea.multipleObjectSelections.clean(this);
+                    } else {
+                        simulationArea.multipleObjectSelections.push(this);
+                    }
+                    simulationArea.lastSelected = this;
                 } else {
                     simulationArea.lastSelected = this;
                 }
             }
         }
-
         return update;
     }
 
