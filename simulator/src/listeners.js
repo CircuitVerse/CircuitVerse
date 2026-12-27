@@ -347,7 +347,8 @@ export default function startListeners() {
         redo();
     })
     //added event listener for the copy icon
-        $('#copyButton').on('click', () => {
+    $('#copyButton').on('click', () => {
+        if (verilogModeGet()) return;
         simulationArea.copyList = simulationArea.multipleObjectSelections.slice();
         if (simulationArea.lastSelected && simulationArea.lastSelected !== simulationArea.root && !simulationArea.copyList.contains(simulationArea.lastSelected)) {
             simulationArea.copyList.push(simulationArea.lastSelected);
@@ -358,12 +359,14 @@ export default function startListeners() {
 
         updateRestrictedElementsInScope();
         localStorage.setItem('clipboardData', textToPutOnClipboard);
-        navigator.clipboard.writeText(textToPutOnClipboard);
+        navigator.clipboard.writeText(textToPutOnClipboard).catch((err) => {
+            console.warn('Copy: system clipboard unavailable, in-app paste still works', err);
+        });
 
         document.activeElement.blur();
     });
     //added event listener for multiselect icon
-        $('#multiSelectButton').on('click', function () {
+    $('#multiSelectButton').on('click', function () {
         simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
         if (!simulationArea.multiSelectMode) {
             simulationArea.multipleObjectSelections = [];
@@ -371,7 +374,7 @@ export default function startListeners() {
         $(this).toggleClass('active', simulationArea.multiSelectMode);
     });
     //added event listener for the drag icon
-        $('#dragButton').on('click', function () {
+    $('#dragButton').on('click', function () {
         simulationArea.dragMode = !simulationArea.dragMode;
         $(this).toggleClass('active', simulationArea.dragMode);
     });
