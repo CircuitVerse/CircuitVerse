@@ -2,6 +2,7 @@
 
 class Comment < ApplicationRecord
   acts_as_votable
+  after_create_commit :notify_subscribers
 
   belongs_to :creator, polymorphic: true
   belongs_to :editor, polymorphic: true, optional: true
@@ -80,4 +81,16 @@ class Comment < ApplicationRecord
   def can_be_voted_on_by?(user)
     !user.nil? && user != creator && thread.can_be_read_by?(user) && can_be_voted_on?
   end
+
+  private
+
+    def notify_subscribers
+      recipients = thread.comment_subscriptions.includes(:subscriber).filter_map(&:subscriber).uniq
+      recipients.reject! { |subscriber| subscriber == creator || !thread.can_be_read_by?(subscriber) }
+      recipients.each do |recipient|
+        CommentNotification.with(comment: self).deliver_later(recipient)
+      rescue StandardError => e
+        Rails.logger.error("Failed to deliver CommentNotification for comment #{id} to user #{recipient.id}: #{e.message}")
+      end
+    end
 end
