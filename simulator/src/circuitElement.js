@@ -343,12 +343,13 @@ export default class CircuitElement {
                         simulationArea.multipleObjectSelections.push(this);
                     }
                 } else if (simulationArea.multiSelectMode) {
-                   if (simulationArea.multipleObjectSelections.contains(this)) {
-                       simulationArea.multipleObjectSelections.clean(this);
+                    if (simulationArea.multipleObjectSelections.contains(this)) {
+                        simulationArea.multipleObjectSelections.clean(this);
+                        simulationArea.lastSelected = undefined;
                     } else {
                         simulationArea.multipleObjectSelections.push(this);
+                        simulationArea.lastSelected = this;
                     }
-                    simulationArea.lastSelected = this;
                 } else {
                     simulationArea.lastSelected = this;
                 }
