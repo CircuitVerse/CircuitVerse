@@ -7,7 +7,7 @@ class JwtTokenStrategy < Warden::Strategies::Base
 
   def authenticate!
     decoded = JsonWebToken.decode(token)
-    user = User.find(decoded.first["user_id"])
+    user = User.find_by(id: decoded.first["user_id"])
     if user
       success!(user)
     else
