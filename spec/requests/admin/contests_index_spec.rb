@@ -25,4 +25,17 @@ RSpec.describe "Admin::ContestsController#index", type: :request do
     expect(response.body).to include(%(data-bs-target="#update-contest-modal-#{contest.id}"))
     expect(response.body).to include(%(id="update-contest-modal-#{contest.id}"))
   end
+
+  it "renders alert messages after a failed deadline update" do
+    admin = create(:user, admin: true)
+    contest = create(:contest, status: :live)
+    sign_in admin
+
+    patch admin_contest_path(contest), params: { contest: { deadline: 1.hour.ago.strftime("%Y-%m-%dT%H:%M") } }
+
+    expect(response).to redirect_to(admin_contests_path)
+    follow_redirect!
+    expect(response.body).to include("alert-danger")
+    expect(response.body).to include(I18n.t("admin.contests.update.deadline_in_future"))
+  end
 end

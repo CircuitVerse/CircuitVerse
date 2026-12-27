@@ -8,6 +8,14 @@
       </div>
     </div>
   <% end %>
+  <% if alert %>
+    <div class="row" id="error-alertdiv">
+      <div class="alert alert-danger alert-dismissible container text-center" role="alert">
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('contest.close') %>"></button>
+        <h6><%= alert %></h6>
+      </div>
+    </div>
+  <% end %>
   <div class="column contests-header">
     <h2 class="contests-header-title"><%= t("contest.heading") %></h2>
     <p class="main-description"><%= t("contest.admin.subtitle") %></p>
