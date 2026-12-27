@@ -188,10 +188,14 @@ class Api::V1::ProjectsController < Api::V1::BaseController
     end
 
     def attach_new_preview_if_provided
-      @project.circuit_preview.purge if @project.circuit_preview.attached?
-      io_image_file = parse_image_data_url(params[:image])
-      attach_circuit_preview(@project, io_image_file)
-    end
+    return if params[:image].blank?
+
+    io_image_file = parse_image_data_url(params[:image])
+    return unless io_image_file
+
+    @project.circuit_preview.purge if @project.circuit_preview.attached?
+    attach_circuit_preview(@project, io_image_file)
+  end
 
     def set_project
       if params[:user_id]
@@ -212,19 +216,23 @@ class Api::V1::ProjectsController < Api::V1::BaseController
 
     def build_project_datum
       @project.build_project_datum unless ProjectDatum.exists?(project_id: @project.id)
-      @project.project_datum.data = sanitize_data(@project, params[:data])
+      @project.project_datum.data = sanitize_data(@project, params[:data]) if params.key?(:data)
     end
 
     DATA_URL_PREFIX = "data:image/jpeg;base64,"
     private_constant :DATA_URL_PREFIX
 
     def parse_image_data_url(data_url)
-      str = data_url[DATA_URL_PREFIX.length..]
-      return nil if str.to_s.empty?
+    return nil unless data_url.is_a?(String) && data_url.start_with?(DATA_URL_PREFIX)
 
-      jpeg = Base64.decode64(str)
-      StringIO.new(jpeg)
-    end
+    str = data_url[DATA_URL_PREFIX.length..]
+    return nil if str.blank?
+
+    jpeg = Base64.strict_decode64(str)
+    StringIO.new(jpeg)
+    rescue ArgumentError
+      nil
+  end
 
     def attach_circuit_preview(project, image_file)
       return unless image_file

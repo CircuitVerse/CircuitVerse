@@ -33,7 +33,8 @@ RSpec.describe Api::V1::ProjectsController, "#update_circuit", type: :request do
           token = get_auth_token(user)
           patch "/api/v1/projects/update_circuit",
                 headers: { Authorization: "Token #{token}" },
-                params: update_params, as: :json
+                params: update_params,
+                as: :json
         end
 
         it "updates project" do
@@ -48,7 +49,8 @@ RSpec.describe Api::V1::ProjectsController, "#update_circuit", type: :request do
           token = get_auth_token(random_user)
           patch "/api/v1/projects/update_circuit",
                 headers: { Authorization: "Token #{token}" },
-                params: update_params, as: :json
+                params: update_params,
+                as: :json
         end
 
         it "returns status unauthorized" do
@@ -63,7 +65,8 @@ RSpec.describe Api::V1::ProjectsController, "#update_circuit", type: :request do
           FactoryBot.create(:collaboration, user: random_user, project: project)
           patch "/api/v1/projects/update_circuit",
                 headers: { Authorization: "Token #{token}" },
-                params: update_params, as: :json
+                params: update_params,
+                as: :json
         end
 
         it "updates project" do
@@ -78,7 +81,8 @@ RSpec.describe Api::V1::ProjectsController, "#update_circuit", type: :request do
           token = get_auth_token(user)
           patch "/api/v1/projects/update_circuit",
                 headers: { Authorization: "Token #{token}" },
-                params: { id: 0 }, as: :json
+                params: { id: 0 },
+                as: :json
         end
 
         it "returns status not found" do
@@ -98,13 +102,62 @@ RSpec.describe Api::V1::ProjectsController, "#update_circuit", type: :request do
                                              project_datum: project_datum, build_project_datum: project_datum)
           patch "/api/v1/projects/update_circuit",
                 headers: { Authorization: "Token #{token}" },
-                params: update_params, as: :json
+                params: update_params,
+                as: :json
         end
 
         it "returns status unprocessable entity" do
           expect(response).to have_http_status(:unprocessable_content)
           expect(response.parsed_body["status"]).to eq("error")
           expect(response.parsed_body["errors"]).not_to be_empty
+        end
+      end
+
+      context "when image param is omitted" do
+        before do
+          token = get_auth_token(user)
+          patch "/api/v1/projects/update_circuit",
+                headers: { Authorization: "Token #{token}" },
+                params: { id: project.id, name: "Updated Name" },
+                as: :json
+        end
+
+        it "updates project without raising an error" do
+          project.reload
+          expect(project.name).to eq("Updated Name")
+          expect(response).to have_http_status(:ok)
+        end
+      end
+
+      context "when image param is nil" do
+        before do
+          token = get_auth_token(user)
+          patch "/api/v1/projects/update_circuit",
+                headers: { Authorization: "Token #{token}" },
+                params: { id: project.id, name: "Updated Name", image: nil },
+                as: :json
+        end
+
+        it "updates project without raising an error" do
+          project.reload
+          expect(project.name).to eq("Updated Name")
+          expect(response).to have_http_status(:ok)
+        end
+      end
+
+      context "when image param is invalid data URL" do
+        before do
+          token = get_auth_token(user)
+          patch "/api/v1/projects/update_circuit",
+                headers: { Authorization: "Token #{token}" },
+                params: { id: project.id, name: "Updated Name", image: "data:image/png;base64,invalid-long-non-jpeg-data-url" },
+                as: :json
+        end
+
+        it "updates project without raising an error" do
+          project.reload
+          expect(project.name).to eq("Updated Name")
+          expect(response).to have_http_status(:ok)
         end
       end
     end
