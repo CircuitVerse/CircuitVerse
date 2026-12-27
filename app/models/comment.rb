@@ -86,7 +86,11 @@ class Comment < ApplicationRecord
 
     def notify_subscribers
       recipients = thread.comment_subscriptions.includes(:subscriber).filter_map(&:subscriber).uniq
-      recipients.reject! { |subscriber| subscriber == creator }
-      recipients.each { |recipient| CommentNotification.with(comment: self).deliver_later(recipient) }
+      recipients.reject! { |subscriber| subscriber == creator || !thread.can_be_read_by?(subscriber) }
+      recipients.each do |recipient|
+        CommentNotification.with(comment: self).deliver_later(recipient)
+      rescue StandardError => e
+        Rails.logger.error("Failed to deliver CommentNotification for comment #{id} to user #{recipient.id}: #{e.message}")
+      end
     end
 end

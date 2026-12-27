@@ -11,14 +11,12 @@ class NotifyUser
     # @type [Project]
     @project = @notification.params[:project]
     @contest = @notification.params[:contest]
+    @comment = @notification.params[:comment]
   end
 
-  # @return [Boolean]
+  # @return [Result]
   def call
-    result = type_check
-    return result if result.success == "true"
-
-    false
+    type_check
   end
 
   private
@@ -38,8 +36,10 @@ class NotifyUser
         contest_notification
       when "ContestWinnerNotification"
         contest_winner_notification
+      when "CommentNotification"
+        comment_notification
       else
-        Result.new("false", "no_type", root_path)
+        Result.new("false", "no_type")
       end
     end
 
@@ -67,5 +67,12 @@ class NotifyUser
 
     def contest_winner_notification
       Result.new("true", "contest_winner")
+    end
+
+    def comment_notification
+      project = @comment&.thread&.project
+      return Result.new("false", "no_type") unless project
+
+      Result.new("true", "comment", project.author, project)
     end
 end
