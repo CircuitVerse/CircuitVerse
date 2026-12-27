@@ -303,6 +303,14 @@ input[type="text"]:focus {
     display: block;
 }
 
+/*added css for Ctrl+C(copy) icon before the view icon*/
+.quick-btn-copy {
+    background: url(./assets/shorcuts/copy.svg) center/cover;
+    width: 15.2px;
+    height: 16.2px;
+    display: block;
+}
+
 .quick-btn-view {
     color: white;
 }

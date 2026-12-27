@@ -346,6 +346,22 @@ export default function startListeners() {
     $('#redoButton').on('click',() => {
         redo();
     })
+    //added event listener for the copy icon
+        $('#copyButton').on('click', () => {
+        simulationArea.copyList = simulationArea.multipleObjectSelections.slice();
+        if (simulationArea.lastSelected && simulationArea.lastSelected !== simulationArea.root && !simulationArea.copyList.contains(simulationArea.lastSelected)) {
+            simulationArea.copyList.push(simulationArea.lastSelected);
+        }
+
+        const textToPutOnClipboard = copy(simulationArea.copyList);
+        if (textToPutOnClipboard == undefined) return;
+
+        updateRestrictedElementsInScope();
+        localStorage.setItem('clipboardData', textToPutOnClipboard);
+        navigator.clipboard.writeText(textToPutOnClipboard);
+
+        document.activeElement.blur();
+    });
     $('#viewButton').on('click',() => {
         fullView();
     });
