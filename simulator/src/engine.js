@@ -9,8 +9,7 @@ import simulationArea from './simulationArea';
 import {
     dots, canvasMessage, findDimensions, rect2,
 } from './canvasApi';
-import { showProperties, prevPropertyObjGet } from './ux';
-import { showError } from './utils';
+import { showProperties, prevPropertyObjGet, hideProperties } from './ux';
 import miniMapArea from './minimap';
 import { resetup } from './setup';
 import { verilogModeGet } from './Verilog2CV';
@@ -525,7 +524,7 @@ export function update(scope = globalScope, updateEverything = false) {
             if (simulationArea.lastSelected.newElement) simulationArea.lastSelected.label = '';
             showProperties(simulationArea.lastSelected);
         } else {
-            // hideProperties();
+            hideProperties();
         }
     }
     // Draw, render everything
