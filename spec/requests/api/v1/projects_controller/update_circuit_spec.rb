@@ -150,7 +150,7 @@ RSpec.describe Api::V1::ProjectsController, "#update_circuit", type: :request do
           token = get_auth_token(user)
           patch "/api/v1/projects/update_circuit",
                 headers: { Authorization: "Token #{token}" },
-                params: { id: project.id, name: "Updated Name", image: "not-a-data-url" },
+                params: { id: project.id, name: "Updated Name", image: "data:image/png;base64,invalid-long-non-jpeg-data-url" },
                 as: :json
         end
 
