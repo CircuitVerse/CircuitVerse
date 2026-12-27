@@ -290,13 +290,23 @@ export function renderCanvas(scope) {
  * @category engine
  */
 export function updateSelectionsAndPane(scope = globalScope) {
-    const forcePan = simulationArea.dragMode && simulationArea.lastSelected === scope.root && simulationArea.mouseDown;
-    if (!simulationArea.selected && simulationArea.mouseDown) {
+    const isCanvasPress = !simulationArea.selected && simulationArea.mouseDown;
+    const forcePan = simulationArea.dragMode && simulationArea.mouseDown &&
+        (simulationArea.lastSelected === undefined || simulationArea.lastSelected === scope.root);
+
+    if (isCanvasPress) {
         simulationArea.selected = true;
         simulationArea.lastSelected = scope.root;
         simulationArea.hover = scope.root;
-        // Selecting multiple objects
-        if (!forcePan && (simulationArea.shiftDown || simulationArea.multiSelectMode)) {
+
+        if (forcePan) {
+            objectSelectionSet(false);
+            if (!embed) {
+                findDimensions(scope);
+                miniMapArea.setup();
+                $('#miniMap').show();
+            }
+        } else if (simulationArea.shiftDown || simulationArea.multiSelectMode) {
             objectSelectionSet(true);
         } else if (!embed) {
             findDimensions(scope);
@@ -304,6 +314,9 @@ export function updateSelectionsAndPane(scope = globalScope) {
             $('#miniMap').show();
         }
     } else if (simulationArea.lastSelected === scope.root && simulationArea.mouseDown) {
+        if (forcePan) {
+            objectSelectionSet(false);
+        }
         // pane canvas to give an idea of grid moving
         if (!objectSelection || forcePan) {
             globalScope.ox = (simulationArea.mouseRawX - simulationArea.mouseDownRawX) + simulationArea.oldx;
@@ -312,8 +325,6 @@ export function updateSelectionsAndPane(scope = globalScope) {
             globalScope.oy = Math.round(globalScope.oy);
             gridUpdateSet(true);
             if (!embed && !lightMode) miniMapArea.setup();
-        } else {
-            // idea: kind of empty
         }
     } else if (simulationArea.lastSelected === scope.root) {
         /*

@@ -306,7 +306,7 @@ export default class CircuitElement {
 
         if (simulationArea.mouseDown && (this.clicked)) {
             this.drag();
-            if (!simulationArea.shiftDown && !simulationArea.multiSelectMode && !simulationArea.multipleObjectSelections.contains(this)) {
+            if (!simulationArea.shiftDown && !simulationArea.multiSelectMode && simulationArea.multipleObjectSelections.contains(this)) {
                 for (let i = 0; i < simulationArea.multipleObjectSelections.length; i++) {
                     simulationArea.multipleObjectSelections[i].drag();
                 }
@@ -335,7 +335,7 @@ export default class CircuitElement {
             if (this.clicked) {
                 this.wasClicked = true;
                 if (this.click) this.click();
-                if (simulationArea.shiftDown) {
+                if (simulationArea.shiftDown || simulationArea.multiSelectMode) {
                     simulationArea.lastSelected = undefined;
                     if (simulationArea.multipleObjectSelections.contains(this)) {
                         simulationArea.multipleObjectSelections.clean(this);
