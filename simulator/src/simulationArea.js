@@ -58,6 +58,10 @@ const simulationArea = {
     multipleObjectSelections: [],
     copyList: [],
     shiftDown: false,
+    //added for the multiselect icon in quick pannel
+    multiSelectMode: false,
+    //added for drag icon in quick pannel
+    dragMode: false,
     controlDown: false,
     timePeriod: 500,
     mouseX: 0,

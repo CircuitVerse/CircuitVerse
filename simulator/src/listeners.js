@@ -96,7 +96,7 @@ function onDoubleClickorTap(e) {
     updateCanvasSet(true);
     if (simulationArea.lastSelected && simulationArea.lastSelected.dblclick !== undefined) {
         simulationArea.lastSelected.dblclick();
-    } else if (!simulationArea.shiftDown) {
+    } else if (!simulationArea.shiftDown && !simulationArea.multiSelectMode) {
         simulationArea.multipleObjectSelections = [];
     }
     scheduleUpdate(2);
@@ -362,6 +362,19 @@ export default function startListeners() {
 
         document.activeElement.blur();
     });
+    //added event listener for multiselect icon
+        $('#multiSelectButton').on('click', function () {
+        simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
+        if (!simulationArea.multiSelectMode) {
+            simulationArea.multipleObjectSelections = [];
+        }
+        $(this).toggleClass('active', simulationArea.multiSelectMode);
+    });
+    //added event listener for the drag icon
+        $('#dragButton').on('click', function () {
+        simulationArea.dragMode = !simulationArea.dragMode;
+        $(this).toggleClass('active', simulationArea.dragMode);
+    });
     $('#viewButton').on('click',() => {
         fullView();
     });
@@ -406,14 +419,11 @@ export default function startListeners() {
             updateRestrictedElementsList();
         }
 
-        //       Deselect multible elements with click
-        if (!simulationArea.shiftDown && simulationArea.multipleObjectSelections.length > 0
-        ) {
-            if (
-                !simulationArea.multipleObjectSelections.includes(simulationArea.lastSelected)
-            ) {
+        //Deselect multible elements with click
+        if (!simulationArea.shiftDown && !simulationArea.multiSelectMode && simulationArea.multipleObjectSelections.length > 0) {
+            if (!simulationArea.multipleObjectSelections.includes(simulationArea.lastSelected)) {
                 simulationArea.multipleObjectSelections = [];
-            }
+            }     
         }
     });
     document.getElementById('simulationArea').addEventListener('mousemove', (e) => {

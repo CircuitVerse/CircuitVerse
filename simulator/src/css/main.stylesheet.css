@@ -243,6 +243,7 @@ input[type="text"]:focus {
     right: 280px;
     border-radius: 7px;
     z-index: 100;
+    gap:5px;
 }
 
 .quick-btn > div {
@@ -303,14 +304,35 @@ input[type="text"]:focus {
     display: block;
 }
 
-/*added css for Ctrl+C(copy) icon before the view icon*/
+/*added css for Copy icon before the view icon*/
 .quick-btn-copy {
     background: url(./assets/shorcuts/copy.svg) center/cover;
     width: 15.2px;
     height: 16.2px;
     display: block;
 }
-
+/*added css for multiselect icon after the copy and before the view icon*/
+.quick-btn-multiselect {
+    background: url(./assets/shorcuts/multiselect.svg) center/cover;
+    width: 15.2px;
+    height: 16.2px;
+    display: block;
+}
+.quick-btn-multiselect.active {
+    background-color: rgba(79, 209, 197, 0.2);
+    border-radius: 4px;
+}
+/*added css for drag icon after the copy and multiselect and before the view icon*/
+.quick-btn-drag {
+    background: url(./assets/shorcuts/dragmode.svg) center/cover;
+    width: 15.2px;
+    height: 16.2px;
+    display: block;
+}
+.quick-btn-drag.active {
+    background-color: rgba(79, 209, 197, 0.2);
+    border-radius: 4px;
+}
 .quick-btn-view {
     color: white;
 }

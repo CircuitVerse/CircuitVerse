@@ -290,12 +290,13 @@ export function renderCanvas(scope) {
  * @category engine
  */
 export function updateSelectionsAndPane(scope = globalScope) {
+    const forcePan = simulationArea.dragMode && simulationArea.lastSelected === scope.root && simulationArea.mouseDown;
     if (!simulationArea.selected && simulationArea.mouseDown) {
         simulationArea.selected = true;
         simulationArea.lastSelected = scope.root;
         simulationArea.hover = scope.root;
         // Selecting multiple objects
-        if (simulationArea.shiftDown) {
+        if (!forcePan && (simulationArea.shiftDown || simulationArea.multiSelectMode)) {
             objectSelectionSet(true);
         } else if (!embed) {
             findDimensions(scope);
@@ -304,7 +305,7 @@ export function updateSelectionsAndPane(scope = globalScope) {
         }
     } else if (simulationArea.lastSelected === scope.root && simulationArea.mouseDown) {
         // pane canvas to give an idea of grid moving
-        if (!objectSelection) {
+        if (!objectSelection || forcePan) {
             globalScope.ox = (simulationArea.mouseRawX - simulationArea.mouseDownRawX) + simulationArea.oldx;
             globalScope.oy = (simulationArea.mouseRawY - simulationArea.mouseDownRawY) + simulationArea.oldy;
             globalScope.ox = Math.round(globalScope.ox);
