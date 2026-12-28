@@ -168,6 +168,50 @@ describe AssignmentsController, type: :request do
         expect(response.body).to eq("You are not authorized to do the requested operation")
       end
     end
+
+    context "when the deadline is blank" do
+      let(:blank_deadline_params) { { assignment: { name: "renamed", deadline: "" } } }
+
+      before do
+        @assignment.update!(deadline: Time.zone.local(2030, 6, 15, 10, 30))
+        sign_in @primary_mentor
+      end
+
+      it "re-renders the edit form with the saved deadline and keeps the stored row" do
+        put group_assignment_path(@group, @assignment), params: blank_deadline_params
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(ERB::Util.html_escape("Deadline can't be blank"))
+        expect(response.body).to include('const splittedDate = "15/06/2030 10:30"')
+        @assignment.reload
+        expect(@assignment.deadline).to eq(Time.zone.local(2030, 6, 15, 10, 30))
+        expect(@assignment.name).not_to eq("renamed")
+      end
+
+      it "returns unprocessable content as JSON" do
+        put "#{group_assignment_path(@group, @assignment)}.json", params: blank_deadline_params
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["deadline"]).to include("can't be blank")
+      end
+    end
+
+    context "when the deadline is valid but the name is blank" do
+      before do
+        @assignment.update!(deadline: Time.zone.local(2030, 6, 15, 10, 30))
+        sign_in @primary_mentor
+      end
+
+      it "re-renders the edit form with the submitted deadline" do
+        put group_assignment_path(@group, @assignment),
+            params: { assignment: { name: "", deadline: "2031-01-20 08:45" } }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(ERB::Util.html_escape("Name can't be blank"))
+        expect(response.body).to include('const splittedDate = "20/01/2031 08:45"')
+        expect(response.body).not_to include('const splittedDate = "15/06/2030 10:30"')
+      end
+    end
   end
 
   describe "#check_reopening_status" do
@@ -189,6 +233,28 @@ describe AssignmentsController, type: :request do
         @project.reload
         expect(Project.find_by(id: @forked_project.id)).to be_nil
         expect(@project.assignment_id).to eq(@forked_project.assignment_id)
+      end
+    end
+
+    context "when the update is rejected for a blank deadline" do
+      before do
+        @assignment.update!(grading_scale: :letter)
+        @project = create(:project, author: @member)
+        @forked_project = create(:project,
+                                 author: @member, forked_project: @project, assignment:
+                                  @assignment, project_submission: true)
+        @grade = create(:grade, project: @forked_project, grader: @primary_mentor,
+                                grade: "A", assignment: @assignment)
+      end
+
+      it "keeps the submitted project and its grade" do
+        expect(@grade).to be_persisted
+
+        put group_assignment_path(@group, @assignment), params: { assignment: { deadline: "" } }
+
+        expect(response).to have_http_status(:ok)
+        expect(Project.find_by(id: @forked_project.id)).to be_present
+        expect(Grade.find_by(id: @grade.id)).to be_present
       end
     end
 
