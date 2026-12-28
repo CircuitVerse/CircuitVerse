@@ -44,6 +44,7 @@ en:
   not_entered: "Not Entered"
   enter_email: "Enter Email"
   enter_password: "Enter Password"
+  show_password: "Show password"
   enter_name: "Enter Name"
   registration_blocked: "Sign up is Currently disabled"
   google: "Google"
