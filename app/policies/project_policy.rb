@@ -38,6 +38,10 @@ class ProjectPolicy < ApplicationPolicy
       (!user.nil? && user.admin?)
   end
 
+  def check_read_access?
+    check_view_access? || org_assignment_view_access?
+  end
+
   def check_direct_view_access?
     project.project_access_type == "Public" ||
       (project.project_submission == false && !user.nil? && project.author_id == user.id) ||
@@ -53,6 +57,12 @@ class ProjectPolicy < ApplicationPolicy
 
   def view_access?
     raise @simulator_exception unless check_view_access?
+
+    true
+  end
+
+  def read_access?
+    raise @simulator_exception unless check_read_access?
 
     true
   end
@@ -76,4 +86,15 @@ class ProjectPolicy < ApplicationPolicy
   def author_access?
     (user.present? && user.admin?) || project.author_id == (user.present? && user.id)
   end
+
+  private
+
+    def org_assignment_view_access?
+      return false if user.nil? || project.assignment_id.nil?
+
+      group = project.assignment&.group
+      return false unless group&.organization
+
+      OrganizationGroupPolicy.new(user, group).manage_assignments?
+    end
 end

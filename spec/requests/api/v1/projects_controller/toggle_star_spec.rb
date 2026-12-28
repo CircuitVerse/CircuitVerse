@@ -46,6 +46,37 @@ RSpec.describe Api::V1::ProjectsController, "#toggle_star", type: :request do
       end
     end
 
+    context "when starring a private organization assignment submission" do
+      before do
+        @organization = FactoryBot.create(:organization)
+        @primary_mentor = FactoryBot.create(:user)
+        group = FactoryBot.create(:group, organization: @organization, primary_mentor: @primary_mentor)
+        assignment = FactoryBot.create(:assignment, group: group)
+        @submission = FactoryBot.create(:project, author: FactoryBot.create(:user), assignment: assignment,
+                                                  project_access_type: "Private")
+      end
+
+      it "forbids an organization-only admin" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: org_admin, role: :admin)
+        token = get_auth_token(org_admin)
+
+        post "/api/v1/projects/#{@submission.id}/toggle-star",
+             headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "allows the group's primary mentor" do
+        token = get_auth_token(@primary_mentor)
+
+        post "/api/v1/projects/#{@submission.id}/toggle-star",
+             headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
     context "when stars an unstarred project" do
       before do
         token = get_auth_token(user)

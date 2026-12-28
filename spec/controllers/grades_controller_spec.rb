@@ -86,6 +86,35 @@ describe GradesController, type: :request do
         expect(response.body).to eq("You are not authorized to do the requested operation")
       end
     end
+
+    context "when group belongs to an organization" do
+      before do
+        @organization = FactoryBot.create(:organization)
+        @group.update!(organization: @organization)
+      end
+
+      it "allows an organization admin to create a grade" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: org_admin, role: :admin)
+        sign_in org_admin
+
+        expect do
+          post grades_path, params: create_params
+        end.to change(Grade, :count).by(1)
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "forbids a plain organization member from creating a grade" do
+        org_member = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: org_member, role: :member)
+        sign_in org_member
+
+        expect do
+          post grades_path, params: create_params
+        end.not_to change(Grade, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
   end
 
   describe "LTI 1.1 grade passback" do
@@ -233,6 +262,24 @@ describe GradesController, type: :request do
           delete grades_path, params: destroy_params
         end.not_to change(Grade, :count)
         expect(response.body).to eq("You are not authorized to do the requested operation")
+      end
+    end
+
+    context "when group belongs to an organization" do
+      before do
+        @organization = FactoryBot.create(:organization)
+        @group.update!(organization: @organization)
+      end
+
+      it "allows an organization admin to destroy a grade" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: org_admin, role: :admin)
+        sign_in org_admin
+
+        expect do
+          delete grades_path, params: destroy_params
+        end.to change(Grade, :count).by(-1)
+        expect(response).to have_http_status(:ok)
       end
     end
   end

@@ -95,6 +95,39 @@ RSpec.describe Api::V1::GradesController, "#create", type: :request do
       end
     end
 
+    context "when group belongs to an organization" do
+      let(:organization) { FactoryBot.create(:organization) }
+
+      before do
+        group.update!(organization: organization)
+      end
+
+      it "allows an organization admin to create a grade" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: organization, user: org_admin, role: :admin)
+        token = get_auth_token(org_admin)
+
+        post "/api/v1/assignments/#{assignment.id}/projects/#{project.id}/grades",
+             headers: { Authorization: "Token #{token}" },
+             params: create_params, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(response).to match_response_schema("grade")
+      end
+
+      it "forbids a plain organization member from creating a grade" do
+        org_member = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: organization, user: org_member, role: :member)
+        token = get_auth_token(org_member)
+
+        post "/api/v1/assignments/#{assignment.id}/projects/#{project.id}/grades",
+             headers: { Authorization: "Token #{token}" },
+             params: create_params, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
     def create_params
       {
         grade: {

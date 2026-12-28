@@ -201,6 +201,35 @@ describe SimulatorController, type: :request do
         expect(response).to have_http_status(:success)
       end
     end
+
+    context "when previewing a private assignment submission in an organization" do
+      let(:organization) { FactoryBot.create(:organization) }
+      let(:primary_mentor) { FactoryBot.create(:user) }
+      let(:student) { FactoryBot.create(:user) }
+      let(:group) { FactoryBot.create(:group, organization: organization, primary_mentor: primary_mentor) }
+      let(:assignment) { FactoryBot.create(:assignment, group: group) }
+      let(:submission) do
+        FactoryBot.create(:project, author: student, assignment: assignment, project_access_type: "Private")
+      end
+
+      it "allows an organization admin to view the simulator preview" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: organization, user: org_admin, role: :admin)
+        sign_in org_admin
+
+        get simulator_user_project_path(student, submission)
+        expect(response).to have_http_status(:success)
+      end
+
+      it "forbids a plain organization member from viewing the simulator preview" do
+        org_member = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: organization, user: org_member, role: :member)
+        sign_in org_member
+
+        get simulator_user_project_path(student, submission)
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
   end
 
   describe "#view_issue_circuit_data" do

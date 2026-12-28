@@ -39,6 +39,19 @@ class Project < ApplicationRecord
 
   scope :by, ->(author_id) { where(author_id: author_id) }
 
+  def self.viewable_by(user)
+    return open if user.nil?
+    return all if user.admin?
+
+    where.not(project_access_type: "Private")
+         .or(where(project_access_type: nil))
+         .or(where(author_id: user.id))
+         .or(where(id: Collaboration.where(user_id: user.id).select(:project_id)))
+         .or(where(assignment_id: primary_mentor_assignment_ids(user)))
+         .or(where(assignment_id: group_mentor_assignment_ids(user)))
+         .or(where(assignment_id: org_admin_assignment_ids(user)))
+  end
+
   include PgSearch::Model
 
   accepts_nested_attributes_for :project_datum
@@ -148,6 +161,26 @@ class Project < ApplicationRecord
 
   def uses_vue_simulator?
     %w[v0 v1].include?(sim_version)
+  end
+
+  class << self
+    private
+
+      def primary_mentor_assignment_ids(user)
+        Assignment.unscoped.joins(:group).where(groups: { primary_mentor_id: user.id }).select(:id)
+      end
+
+      def group_mentor_assignment_ids(user)
+        Assignment.unscoped.joins(group: :group_members)
+                  .where(group_members: { user_id: user.id, mentor: true })
+                  .select(:id)
+      end
+
+      def org_admin_assignment_ids(user)
+        Assignment.unscoped.joins(group: { organization: :organization_members })
+                  .where(organization_members: { user_id: user.id, role: OrganizationMember.roles[:admin] })
+                  .select(:id)
+      end
   end
 
   private

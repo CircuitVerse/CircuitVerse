@@ -12,7 +12,8 @@ class ProjectsController < ApplicationController
 
   before_action :check_access, only: %i[edit update destroy]
   before_action :check_delete_access, only: [:destroy]
-  before_action :check_view_access, only: %i[show create_fork change_stars]
+  before_action :check_read_access, only: %i[show]
+  before_action :check_view_access, only: %i[create_fork change_stars]
   before_action :sanitize_name, only: %i[create update]
   before_action :sanitize_project_description, only: %i[show edit]
 
@@ -135,6 +136,10 @@ class ProjectsController < ApplicationController
 
     def check_delete_access
       authorize @project, :author_access?
+    end
+
+    def check_read_access
+      authorize @project, :read_access?
     end
 
     def check_view_access

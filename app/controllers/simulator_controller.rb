@@ -189,7 +189,7 @@ class SimulatorController < ApplicationController
     end
 
     def check_view_access
-      authorize @project, :view_access?
+      authorize @project, :read_access?
     end
 
     def attach_circuit_preview(image_file)

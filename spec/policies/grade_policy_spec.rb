@@ -57,4 +57,52 @@ describe GradePolicy do
 
     it { is_expected.to permit(:mentor) }
   end
+
+  context "when the group belongs to an organization" do
+    before do
+      @organization = FactoryBot.create(:organization)
+      @group.update!(organization: @organization)
+    end
+
+    context "when the user is an organization admin" do
+      let(:user) do
+        admin_user = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: admin_user, role: :admin)
+        admin_user
+      end
+
+      it { is_expected.to permit(:mentor) }
+    end
+
+    context "when the user is a plain organization member" do
+      let(:user) do
+        member_user = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: member_user, role: :member)
+        member_user
+      end
+
+      it { is_expected.not_to permit(:mentor) }
+    end
+
+    context "when the user is an unassigned organization mentor" do
+      let(:user) do
+        other_mentor = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: other_mentor, role: :mentor)
+        other_mentor
+      end
+
+      it { is_expected.not_to permit(:mentor) }
+    end
+
+    context "when the user is an admin of a different organization" do
+      let(:user) do
+        other_org = FactoryBot.create(:organization)
+        other_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: other_org, user: other_admin, role: :admin)
+        other_admin
+      end
+
+      it { is_expected.not_to permit(:mentor) }
+    end
+  end
 end

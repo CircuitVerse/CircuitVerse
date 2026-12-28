@@ -77,14 +77,14 @@ class Api::V1::ProjectsController < Api::V1::BaseController
 
   # GET /api/v1/projects/:id
   def show
-    authorize @project, :check_view_access?
+    authorize @project, :check_read_access?
     @project.increase_views(current_user)
     render json: Api::V1::ProjectSerializer.new(@project, @options)
   end
 
   # GET /api/v1/projects/:id/circuit_data
   def circuit_data
-    authorize @project, :check_view_access?
+    authorize @project, :check_read_access?
     circuit_data = ProjectDatum.find_by(project: @project)
     if circuit_data
       render json: circuit_data.data
@@ -259,11 +259,11 @@ class Api::V1::ProjectsController < Api::V1::BaseController
                          .where(stars: { user_id: params[:id].to_i })
 
       # if user is not authenticated or authenticated as some other user
-      # return only user's public favourites else all
+      # return only user's public favourites else only favourites currently viewable by them
       @projects = if current_user.nil? || current_user.id != params[:id].to_i
         @projects.open
       else
-        @projects
+        @projects.viewable_by(current_user)
       end
     end
 
