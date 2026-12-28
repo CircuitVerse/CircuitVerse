@@ -379,7 +379,10 @@ export default function startListeners() {
             console.warn('Copy: in-app clipboard storage failed', err);
         }
 
-        navigator.clipboard.writeText(textToPutOnClipboard).catch((err) => {
+        const clipboardWrite = navigator.clipboard && navigator.clipboard.writeText
+            ? navigator.clipboard.writeText(textToPutOnClipboard)
+            : Promise.reject(new Error('Clipboard API unavailable'));
+        clipboardWrite.catch((err) => {
             console.warn('Copy: system clipboard unavailable', err);
             showMessage(storedInApp
                 ? 'Copied inside CircuitVerse. Use right-click or the toolbar Paste. Ctrl+V may paste an older selection.'
@@ -387,6 +390,8 @@ export default function startListeners() {
         });
         simulationArea.lastSelected = undefined;
         simulationArea.multipleObjectSelections = [];
+        updateCanvasSet(true);
+        scheduleUpdate(1);
     });
     //added event listener for multiselect icon
     $('#multiSelectButton').on('click', function () {
@@ -407,11 +412,13 @@ export default function startListeners() {
         updateCanvasSet(true);
         scheduleUpdate(1);
         $(this).toggleClass('active', simulationArea.multiSelectMode);
+        $(this).attr('aria-pressed', simulationArea.multiSelectMode);
     });
     //added event listener for the drag icon
     $('#dragButton').on('click', function () {
         simulationArea.dragMode = !simulationArea.dragMode;
         $(this).toggleClass('active', simulationArea.dragMode);
+        $(this).attr('aria-pressed', simulationArea.dragMode);
     });
     $('#viewButton').on('click',() => {
         fullView();
@@ -724,14 +731,14 @@ export default function startListeners() {
             }
 
             const textToPutOnClipboard = copy(simulationArea.copyList, true);
-
-            // Updated restricted elements
-            updateRestrictedElementsInScope();
-            localStorage.setItem('clipboardData', textToPutOnClipboard);
             e.preventDefault();
             if (textToPutOnClipboard == undefined) {
                 return;
             }
+
+            // Updated restricted elements
+            updateRestrictedElementsInScope();
+            localStorage.setItem('clipboardData', textToPutOnClipboard);
 
             if (isIe) {
                 window.clipboardData.setData('Text', textToPutOnClipboard);
