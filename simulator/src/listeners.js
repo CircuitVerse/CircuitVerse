@@ -485,8 +485,17 @@ export default function startListeners() {
             return;
         }
 
-        // Let Enter and Space activate a focused toolbar button natively.
-        if (isToolbarFocused() && (e.key === 'Enter' || e.key === ' ')) {
+        // While a quick-panel button has focus, only let it handle its own keys.
+        // Escape still clears the selection. Everything else is ignored, so Delete,
+        // Text copy/paste forwarding, and undo cannot act on the canvas from the toolbar.
+        if (isToolbarFocused()) {
+            if (e.key === 'Escape') {
+                simulationArea.multipleObjectSelections = [];
+                simulationArea.lastSelected = undefined;
+                updateCanvasSet(true);
+                scheduleUpdate(1);
+                e.preventDefault();
+            }
             return;
         }
 
