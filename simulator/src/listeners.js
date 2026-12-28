@@ -22,6 +22,9 @@ import { hideProperties, deleteSelected, uxvar, fullView, createElement, exitFul
 import {
     updateRestrictedElementsList, updateRestrictedElementsInScope, hideRestricted, showRestricted,
 } from './restrictedElementDiv';
+
+import { showMessage } from './utils';
+
 import { removeMiniMap, updatelastMinimapShown } from './minimap';
 import undo from './data/undo';
 import redo from "./data/redo";
@@ -96,7 +99,7 @@ function onDoubleClickorTap(e) {
     updateCanvasSet(true);
     if (simulationArea.lastSelected && simulationArea.lastSelected.dblclick !== undefined) {
         simulationArea.lastSelected.dblclick();
-    } else if (!simulationArea.shiftDown) {
+    } else if (!simulationArea.shiftDown && !simulationArea.multiSelectMode) {
         simulationArea.multipleObjectSelections = [];
     }
     scheduleUpdate(2);
@@ -327,6 +330,15 @@ function panStop(e) {
         }
     }
 }
+// Shortcuts work when the page body or a quick-panel button has focus.
+// Toolbar buttons keep focus after use, so keyboard users can keep going.
+function isToolbarFocused() {
+    const el = document.activeElement;
+    return !!(el && el.closest && el.closest('#quick-btn-id'));
+}
+function simulatorHasFocus() {
+    return document.activeElement === document.body || isToolbarFocused();
+}
 export default function startListeners() {
     $('#deleteSelected').on('click', () => {
         deleteSelected();
@@ -346,6 +358,68 @@ export default function startListeners() {
     $('#redoButton').on('click',() => {
         redo();
     })
+    //added event listener for the copy icon
+    $('#copyButton').on('click', () => {
+        if (verilogModeGet()) return;
+        simulationArea.copyList = simulationArea.multipleObjectSelections.slice();
+        if (simulationArea.lastSelected && simulationArea.lastSelected !== simulationArea.root && !simulationArea.copyList.contains(simulationArea.lastSelected)) {
+            simulationArea.copyList.push(simulationArea.lastSelected);
+        }
+
+        const textToPutOnClipboard = copy(simulationArea.copyList);
+        if (textToPutOnClipboard == undefined) return;
+
+        updateRestrictedElementsInScope();
+        // Store the in-app copy first, but never let a storage failure block the system clipboard.
+        let storedInApp = true;
+        try {
+            localStorage.setItem('clipboardData', textToPutOnClipboard);
+        } catch (err) {
+            storedInApp = false;
+            console.warn('Copy: in-app clipboard storage failed', err);
+        }
+
+        const clipboardWrite = navigator.clipboard && navigator.clipboard.writeText
+            ? navigator.clipboard.writeText(textToPutOnClipboard)
+            : Promise.reject(new Error('Clipboard API unavailable'));
+        clipboardWrite.catch((err) => {
+            console.warn('Copy: system clipboard unavailable', err);
+            showMessage(storedInApp
+                ? 'Copied inside CircuitVerse. Use right-click or the toolbar Paste. Ctrl+V may paste an older selection.'
+                : 'Copy failed. Try a smaller selection.');
+        });
+        simulationArea.lastSelected = undefined;
+        simulationArea.multipleObjectSelections = [];
+        updateCanvasSet(true);
+        scheduleUpdate(1);
+    });
+    //added event listener for multiselect icon
+    $('#multiSelectButton').on('click', function () {
+        simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
+        if (simulationArea.multiSelectMode) {
+            // Keep the element selected before the mode was enabled.
+            // Mirrors the Shift-add rules in circuitElement.js update().
+            const last = simulationArea.lastSelected;
+            const eligible = last
+                && last !== simulationArea.root
+                && last.objectType !== 'Wire'
+                && last.objectType !== 'CircuitElement'
+                && !last.keyDown;
+            if (eligible && !simulationArea.multipleObjectSelections.contains(last)) {
+                simulationArea.multipleObjectSelections.push(last);
+            }
+        }
+        updateCanvasSet(true);
+        scheduleUpdate(1);
+        $(this).toggleClass('active', simulationArea.multiSelectMode);
+        $(this).attr('aria-pressed', simulationArea.multiSelectMode);
+    });
+    //added event listener for the drag icon
+    $('#dragButton').on('click', function () {
+        simulationArea.dragMode = !simulationArea.dragMode;
+        $(this).toggleClass('active', simulationArea.dragMode);
+        $(this).attr('aria-pressed', simulationArea.dragMode);
+    });
     $('#viewButton').on('click',() => {
         fullView();
     });
@@ -390,14 +464,11 @@ export default function startListeners() {
             updateRestrictedElementsList();
         }
 
-        //       Deselect multible elements with click
-        if (!simulationArea.shiftDown && simulationArea.multipleObjectSelections.length > 0
-        ) {
-            if (
-                !simulationArea.multipleObjectSelections.includes(simulationArea.lastSelected)
-            ) {
+        //Deselect multible elements with click
+        if (!simulationArea.shiftDown && !simulationArea.multiSelectMode && simulationArea.multipleObjectSelections.length > 0) {
+            if (!simulationArea.multipleObjectSelections.includes(simulationArea.lastSelected)) {
                 simulationArea.multipleObjectSelections = [];
-            }
+            }     
         }
     });
     document.getElementById('simulationArea').addEventListener('mousemove', (e) => {
@@ -442,11 +513,33 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement != document.body) {
+        if (!simulatorHasFocus()) {
+            return;
+        }
+        simulationArea.shiftDown = e.shiftKey;
+        // Keep the element selected before Shift was pressed, even when a toolbar button has focus.
+        if (e.shiftKey && simulationArea.lastSelected && simulationArea.lastSelected !== simulationArea.root
+            && simulationArea.lastSelected.objectType !== 'Wire'
+            && simulationArea.lastSelected.objectType !== 'CircuitElement'
+            && !simulationArea.lastSelected.keyDown
+            && !simulationArea.multipleObjectSelections.contains(simulationArea.lastSelected)) {
+            simulationArea.multipleObjectSelections.push(simulationArea.lastSelected);
+        }
+        // While a quick-panel button has focus, only let it handle its own keys.
+        // Escape still clears the selection. Everything else is ignored, so Delete,
+        // Text copy/paste forwarding, and undo cannot act on the canvas from the toolbar.
+        if (isToolbarFocused()) {
+            if (e.key === 'Escape') {
+                simulationArea.multipleObjectSelections = [];
+                simulationArea.lastSelected = undefined;
+                updateCanvasSet(true);
+                scheduleUpdate(1);
+                e.preventDefault();
+            }
             return;
         }
 
-        simulationArea.shiftDown = e.shiftKey;
+
         if (e.key == 'Meta' || e.key == 'Control') {
             simulationArea.controlDown = true;
         }
@@ -627,7 +720,7 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement.tagName != 'BODY') {
+        if (document.activeElement !== document.body) {
             return;
         }
 
@@ -638,14 +731,14 @@ export default function startListeners() {
             }
 
             const textToPutOnClipboard = copy(simulationArea.copyList, true);
-
-            // Updated restricted elements
-            updateRestrictedElementsInScope();
-            localStorage.setItem('clipboardData', textToPutOnClipboard);
             e.preventDefault();
             if (textToPutOnClipboard == undefined) {
                 return;
             }
+
+            // Updated restricted elements
+            updateRestrictedElementsInScope();
+            localStorage.setItem('clipboardData', textToPutOnClipboard);
 
             if (isIe) {
                 window.clipboardData.setData('Text', textToPutOnClipboard);
@@ -664,7 +757,7 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement.tagName != 'BODY') {
+        if (document.activeElement !== document.body) {
             return;
         }
 
@@ -697,7 +790,7 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement.tagName != 'BODY') {
+        if (document.activeElement !== document.body) {
             return;
         }
 

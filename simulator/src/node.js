@@ -591,13 +591,13 @@ export default class Node {
             this.wasClicked = true;
             this.prev = 'a';
             if (this.type == NODE_INTERMEDIATE) {
-                if (!simulationArea.shiftDown && simulationArea.multipleObjectSelections.contains(this)) {
+                if (!simulationArea.shiftDown && !simulationArea.multiSelectMode && simulationArea.multipleObjectSelections.contains(this)) {
                     for (var i = 0; i < simulationArea.multipleObjectSelections.length; i++) {
                         simulationArea.multipleObjectSelections[i].startDragging();
                     }
                 }
 
-                if (simulationArea.shiftDown) {
+                if (simulationArea.shiftDown || simulationArea.multiSelectMode) {
                     simulationArea.lastSelected = undefined;
                     if (simulationArea.multipleObjectSelections.contains(this)) {
                         simulationArea.multipleObjectSelections.clean(this);
@@ -609,7 +609,7 @@ export default class Node {
                 }
             }
         } else if (this.wasClicked && this.clicked) {
-            if (!simulationArea.shiftDown && simulationArea.multipleObjectSelections.contains(this)) {
+            if (!simulationArea.shiftDown && !simulationArea.multiSelectMode && simulationArea.multipleObjectSelections.contains(this)) {
                 for (var i = 0; i < simulationArea.multipleObjectSelections.length; i++) {
                     simulationArea.multipleObjectSelections[i].drag();
                 }

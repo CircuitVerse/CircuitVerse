@@ -1,0 +1,5 @@
+<!-- Created copy.svg (layered two-square copy icon); redo.svg left unchanged -->
+<svg xmlns="http://www.w3.org/2000/svg" width="15.2" height="16.2" viewBox="0 0 16 16">
+  <rect x="5" y="1" width="10" height="10" rx="1.5" fill="none" stroke="#dddddd" stroke-width="2"/>
+  <rect x="1" y="5" width="10" height="10" rx="1.5" fill="#444444" stroke="#dddddd" stroke-width="2"/>
+</svg>

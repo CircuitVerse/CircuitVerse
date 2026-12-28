@@ -9,7 +9,7 @@ import simulationArea from './simulationArea';
 import {
     dots, canvasMessage, findDimensions, rect2,
 } from './canvasApi';
-import { showProperties, prevPropertyObjGet } from './ux';
+import { showProperties, prevPropertyObjGet, hideProperties } from './ux';
 import { showError } from './utils';
 import miniMapArea from './minimap';
 import { resetup } from './setup';
@@ -290,12 +290,23 @@ export function renderCanvas(scope) {
  * @category engine
  */
 export function updateSelectionsAndPane(scope = globalScope) {
-    if (!simulationArea.selected && simulationArea.mouseDown) {
+    const isCanvasPress = !simulationArea.selected && simulationArea.mouseDown;
+    const forcePan = simulationArea.dragMode && simulationArea.mouseDown &&
+        (simulationArea.lastSelected === undefined || simulationArea.lastSelected === scope.root);
+
+    if (isCanvasPress) {
         simulationArea.selected = true;
         simulationArea.lastSelected = scope.root;
         simulationArea.hover = scope.root;
-        // Selecting multiple objects
-        if (simulationArea.shiftDown) {
+
+        if (forcePan) {
+            objectSelectionSet(false);
+            if (!embed) {
+                findDimensions(scope);
+                miniMapArea.setup();
+                $('#miniMap').show();
+            }
+        } else if (simulationArea.shiftDown || simulationArea.multiSelectMode) {
             objectSelectionSet(true);
         } else if (!embed) {
             findDimensions(scope);
@@ -303,16 +314,17 @@ export function updateSelectionsAndPane(scope = globalScope) {
             $('#miniMap').show();
         }
     } else if (simulationArea.lastSelected === scope.root && simulationArea.mouseDown) {
+        if (forcePan) {
+            objectSelectionSet(false);
+        }
         // pane canvas to give an idea of grid moving
-        if (!objectSelection) {
+        if (!objectSelection || forcePan) {
             globalScope.ox = (simulationArea.mouseRawX - simulationArea.mouseDownRawX) + simulationArea.oldx;
             globalScope.oy = (simulationArea.mouseRawY - simulationArea.mouseDownRawY) + simulationArea.oldy;
             globalScope.ox = Math.round(globalScope.ox);
             globalScope.oy = Math.round(globalScope.oy);
             gridUpdateSet(true);
             if (!embed && !lightMode) miniMapArea.setup();
-        } else {
-            // idea: kind of empty
         }
     } else if (simulationArea.lastSelected === scope.root) {
         /*
