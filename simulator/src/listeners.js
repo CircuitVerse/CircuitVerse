@@ -385,6 +385,8 @@ export default function startListeners() {
                 ? 'Copied inside CircuitVerse. Use right-click or the toolbar Paste. Ctrl+V may paste an older selection.'
                 : 'Copy failed. Try a smaller selection.');
         });
+        simulationArea.lastSelected = undefined;
+        simulationArea.multipleObjectSelections = [];
     });
     //added event listener for multiselect icon
     $('#multiSelectButton').on('click', function () {
@@ -508,7 +510,14 @@ export default function startListeners() {
             return;
         }
         simulationArea.shiftDown = e.shiftKey;
-
+        // Keep the element selected before Shift was pressed, even when a toolbar button has focus.
+        if (e.shiftKey && simulationArea.lastSelected && simulationArea.lastSelected !== simulationArea.root
+            && simulationArea.lastSelected.objectType !== 'Wire'
+            && simulationArea.lastSelected.objectType !== 'CircuitElement'
+            && !simulationArea.lastSelected.keyDown
+            && !simulationArea.multipleObjectSelections.contains(simulationArea.lastSelected)) {
+            simulationArea.multipleObjectSelections.push(simulationArea.lastSelected);
+        }
         // While a quick-panel button has focus, only let it handle its own keys.
         // Escape still clears the selection. Everything else is ignored, so Delete,
         // Text copy/paste forwarding, and undo cannot act on the canvas from the toolbar.
