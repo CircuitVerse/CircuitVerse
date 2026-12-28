@@ -110,6 +110,40 @@ RSpec.describe Api::V1::ProjectsController, "#show", type: :request do
       end
     end
 
+    context "when fetching a private organization assignment submission" do
+      before do
+        @organization = FactoryBot.create(:organization)
+        primary_mentor = FactoryBot.create(:user)
+        group = FactoryBot.create(:group, organization: @organization, primary_mentor: primary_mentor)
+        assignment = FactoryBot.create(:assignment, group: group)
+        @submission = FactoryBot.create(:project, author: user, assignment: assignment,
+                                                  project_access_type: "Private")
+      end
+
+      it "allows an organization admin to view the project details" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: org_admin, role: :admin)
+        token = get_auth_token(org_admin)
+
+        get "/api/v1/projects/#{@submission.id}",
+            headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to match_response_schema("project")
+      end
+
+      it "forbids a plain organization member" do
+        org_member = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: org_member, role: :member)
+        token = get_auth_token(org_member)
+
+        get "/api/v1/projects/#{@submission.id}",
+            headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
     context "when authenticated & fetches starred project" do
       before do
         token = get_auth_token(user)

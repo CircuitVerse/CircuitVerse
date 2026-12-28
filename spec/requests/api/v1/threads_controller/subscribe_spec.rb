@@ -42,5 +42,36 @@ RSpec.describe Api::V1::ThreadsController, "#subscribe", type: :request do
         expect(response.parsed_body["message"]).to eq("thread subscribed")
       end
     end
+
+    context "when subscribing to a private organization assignment submission thread" do
+      before do
+        @organization = FactoryBot.create(:organization)
+        @primary_mentor = FactoryBot.create(:user)
+        group = FactoryBot.create(:group, organization: @organization, primary_mentor: @primary_mentor)
+        assignment = FactoryBot.create(:assignment, group: group)
+        @submission = FactoryBot.create(:project, author: FactoryBot.create(:user), assignment: assignment,
+                                                  project_access_type: "Private")
+      end
+
+      it "forbids an organization-only admin" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: @organization, user: org_admin, role: :admin)
+        token = get_auth_token(org_admin)
+
+        put "/api/v1/threads/#{@submission.comment_thread.id}/subscribe",
+            headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "allows the group's primary mentor" do
+        token = get_auth_token(@primary_mentor)
+
+        put "/api/v1/threads/#{@submission.comment_thread.id}/subscribe",
+            headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
   end
 end

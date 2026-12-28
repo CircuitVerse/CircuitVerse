@@ -80,12 +80,32 @@ describe ProjectPolicy do
           admin_user
         end
 
-        it { is_expected.to permit(:view_access) }
-        it { is_expected.to permit(:check_view_access) }
+        it { is_expected.to permit(:read_access) }
+        it { is_expected.to permit(:check_read_access) }
+        it { is_expected.not_to permit(:check_view_access) }
 
-        it "raises error for edit access" do
+        it "raises error for write-coupled view access and edit access" do
+          check_auth_exception(subject, :view_access)
           check_auth_exception(subject, :edit_access)
         end
+      end
+
+      context "for the group's primary mentor" do
+        let(:user) { @group.primary_mentor }
+
+        it { is_expected.to permit(:read_access) }
+        it { is_expected.to permit(:view_access) }
+      end
+
+      context "for an assigned group mentor" do
+        let(:user) do
+          mentor_user = FactoryBot.create(:user)
+          FactoryBot.create(:group_member, group: @group, user: mentor_user, mentor: true)
+          mentor_user
+        end
+
+        it { is_expected.to permit(:read_access) }
+        it { is_expected.to permit(:view_access) }
       end
 
       context "for a plain organization member" do
@@ -95,7 +115,8 @@ describe ProjectPolicy do
           member_user
         end
 
-        it "raises error for view access" do
+        it "raises error for read access and view access" do
+          check_auth_exception(subject, :read_access)
           check_auth_exception(subject, :view_access)
         end
       end
@@ -107,7 +128,8 @@ describe ProjectPolicy do
           other_mentor
         end
 
-        it "raises error for view access" do
+        it "raises error for read access and view access" do
+          check_auth_exception(subject, :read_access)
           check_auth_exception(subject, :view_access)
         end
       end
@@ -120,7 +142,8 @@ describe ProjectPolicy do
           other_admin
         end
 
-        it "raises error for view access" do
+        it "raises error for read access and view access" do
+          check_auth_exception(subject, :read_access)
           check_auth_exception(subject, :view_access)
         end
       end

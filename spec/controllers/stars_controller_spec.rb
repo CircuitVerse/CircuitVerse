@@ -39,6 +39,37 @@ describe StarsController, type: :request do
       end
     end
 
+    context "when project is a private organization assignment submission" do
+      let(:organization) { FactoryBot.create(:organization) }
+      let(:primary_mentor) { FactoryBot.create(:user) }
+      let(:group) { FactoryBot.create(:group, organization: organization, primary_mentor: primary_mentor) }
+      let(:assignment) { FactoryBot.create(:assignment, group: group) }
+      let(:submission) do
+        FactoryBot.create(:project, author: FactoryBot.create(:user), assignment: assignment,
+                                    project_access_type: "Private")
+      end
+
+      it "forbids an organization-only admin from starring the submission" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: organization, user: org_admin, role: :admin)
+        sign_in org_admin
+
+        expect do
+          post stars_path, params: { star: { project_id: submission.id } }
+        end.not_to change(Star, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "allows an authorized group mentor to star the submission" do
+        sign_in primary_mentor
+
+        expect do
+          post stars_path, params: { star: { project_id: submission.id } }
+        end.to change(Star, :count).by(1)
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
     context "when user is not authenticated" do
       it "requires authentication" do
         sign_out @user

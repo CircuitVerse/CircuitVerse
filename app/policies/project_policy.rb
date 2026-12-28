@@ -31,9 +31,15 @@ class ProjectPolicy < ApplicationPolicy
   def check_view_access?
     project.project_access_type != "Private" ||
       (!user.nil? && project.author_id == user.id) ||
-      assignment_view_access? ||
+      (!user.nil? && !project.assignment_id.nil? &&
+      ((project.assignment.group.primary_mentor_id == user.id) ||
+      project.assignment.group.group_members.exists?(user_id: user.id, mentor: true))) ||
       (!user.nil? && Collaboration.exists?(project_id: project.id, user_id: user.id)) ||
       (!user.nil? && user.admin?)
+  end
+
+  def check_read_access?
+    check_view_access? || org_assignment_view_access?
   end
 
   def check_direct_view_access?
@@ -51,6 +57,12 @@ class ProjectPolicy < ApplicationPolicy
 
   def view_access?
     raise @simulator_exception unless check_view_access?
+
+    true
+  end
+
+  def read_access?
+    raise @simulator_exception unless check_read_access?
 
     true
   end
@@ -77,18 +89,10 @@ class ProjectPolicy < ApplicationPolicy
 
   private
 
-    def assignment_view_access?
+    def org_assignment_view_access?
       return false if user.nil? || project.assignment_id.nil?
 
       group = project.assignment&.group
-      return false unless group
-
-      group.primary_mentor_id == user.id ||
-        group.group_members.exists?(user_id: user.id, mentor: true) ||
-        org_manage_assignment?(group)
-    end
-
-    def org_manage_assignment?(group)
       return false unless group&.organization
 
       OrganizationGroupPolicy.new(user, group).manage_assignments?

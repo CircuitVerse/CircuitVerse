@@ -64,5 +64,51 @@ RSpec.describe Api::V1::ProjectsController, "#user_favourites", type: :request d
         expect(response.parsed_body["data"].length).to eq(3)
       end
     end
+
+    context "when a user loses access to a previously starred private project" do
+      before do
+        organization = FactoryBot.create(:organization)
+        group = FactoryBot.create(:group, organization: organization, primary_mentor: FactoryBot.create(:user))
+        assignment = FactoryBot.create(:assignment, group: group)
+        @private_submission = FactoryBot.create(:project, author: user_two, assignment: assignment,
+                                                          project_access_type: "Private")
+        @org_admin = FactoryBot.create(:user)
+        @membership = FactoryBot.create(
+          :organization_member,
+          organization: organization,
+          user: @org_admin,
+          role: :admin
+        )
+        FactoryBot.create(:star, user: @org_admin, project: @private_submission)
+      end
+
+      it "returns the private submission while the organization admin still has access" do
+        token = get_auth_token(@org_admin)
+        get "/api/v1/users/#{@org_admin.id}/favourites",
+            headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["data"].pluck("id")).to include(@private_submission.id.to_s)
+      end
+
+      it "hides the private submission after the organization admin role is revoked" do
+        @membership.update!(role: :member)
+        token = get_auth_token(@org_admin)
+        get "/api/v1/users/#{@org_admin.id}/favourites",
+            headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["data"].pluck("id")).not_to include(@private_submission.id.to_s)
+      end
+
+      it "keeps other users' private favourites hidden when fetched by another user" do
+        token = get_auth_token(user_one)
+        get "/api/v1/users/#{@org_admin.id}/favourites",
+            headers: { Authorization: "Token #{token}" }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["data"].pluck("id")).not_to include(@private_submission.id.to_s)
+      end
+    end
   end
 end

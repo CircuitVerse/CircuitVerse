@@ -59,5 +59,38 @@ RSpec.describe Api::V1::CommentsController, "#create", type: :request do
         expect(response).to match_response_schema("comment")
       end
     end
+
+    context "when commenting on a private organization assignment submission" do
+      let(:organization) { FactoryBot.create(:organization) }
+      let(:primary_mentor) { FactoryBot.create(:user) }
+      let(:group) { FactoryBot.create(:group, organization: organization, primary_mentor: primary_mentor) }
+      let(:assignment) { FactoryBot.create(:assignment, group: group) }
+      let(:submission) do
+        FactoryBot.create(:project, author: FactoryBot.create(:user), assignment: assignment,
+                                    project_access_type: "Private")
+      end
+
+      it "forbids an organization-only admin" do
+        org_admin = FactoryBot.create(:user)
+        FactoryBot.create(:organization_member, organization: organization, user: org_admin, role: :admin)
+        token = get_auth_token(org_admin)
+
+        post "/api/v1/threads/#{submission.comment_thread.id}/comments",
+             headers: { Authorization: "Token #{token}" },
+             params: { comment: { body: "new_comment" } }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "allows the group's primary mentor" do
+        token = get_auth_token(primary_mentor)
+
+        post "/api/v1/threads/#{submission.comment_thread.id}/comments",
+             headers: { Authorization: "Token #{token}" },
+             params: { comment: { body: "new_comment" } }, as: :json
+
+        expect(response).to have_http_status(:created)
+      end
+    end
   end
 end
