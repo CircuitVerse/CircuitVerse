@@ -164,7 +164,7 @@ class AssignmentsController < ApplicationController
     end
 
     def check_reopening_status
-      @assignment.check_reopening_status
+      @assignment.check_reopening_status if @assignment.errors.empty?
     end
 
     # Never trust parameters from the scary internet, only allow the white list through.

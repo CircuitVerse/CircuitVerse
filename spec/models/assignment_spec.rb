@@ -13,6 +13,17 @@ RSpec.describe Assignment, type: :model do
     it { is_expected.to have_many(:projects) }
   end
 
+  describe "validations" do
+    it { is_expected.to validate_presence_of(:deadline) }
+
+    it "is invalid when the deadline cannot be parsed" do
+      assignment = FactoryBot.build(:assignment, group: @group, deadline: "not-a-date")
+
+      expect(assignment).not_to be_valid
+      expect(assignment.errors[:deadline]).to include("can't be blank")
+    end
+  end
+
   describe "callbacks" do
     it "calls respective callbacks" do
       expect_any_instance_of(described_class).to receive(:send_new_assignment_mail)
