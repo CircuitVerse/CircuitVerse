@@ -720,7 +720,7 @@ export default function startListeners() {
             return;
         }
 
-        if (!simulatorHasFocus()) {
+        if (document.activeElement !== document.body) {
             return;
         }
 
@@ -757,7 +757,7 @@ export default function startListeners() {
             return;
         }
 
-        if (!simulatorHasFocus()) {
+        if (document.activeElement !== document.body) {
             return;
         }
 
@@ -790,7 +790,7 @@ export default function startListeners() {
             return;
         }
 
-        if (!simulatorHasFocus()) {
+        if (document.activeElement !== document.body) {
             return;
         }
 
