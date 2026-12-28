@@ -327,6 +327,13 @@ function panStop(e) {
         }
     }
 }
+// Return keyboard focus to the simulator after a toolbar button is used,
+// so shortcuts like Escape, Ctrl+C/V and Delete keep working.
+function releaseToolbarFocus() {
+    if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
+}
 export default function startListeners() {
     $('#deleteSelected').on('click', () => {
         deleteSelected();
@@ -348,6 +355,7 @@ export default function startListeners() {
     })
     //added event listener for the copy icon
     $('#copyButton').on('click', () => {
+        releaseToolbarFocus();
         if (verilogModeGet()) return;
         simulationArea.copyList = simulationArea.multipleObjectSelections.slice();
         if (simulationArea.lastSelected && simulationArea.lastSelected !== simulationArea.root && !simulationArea.copyList.contains(simulationArea.lastSelected)) {
@@ -362,8 +370,6 @@ export default function startListeners() {
         navigator.clipboard.writeText(textToPutOnClipboard).catch((err) => {
             console.warn('Copy: system clipboard unavailable, in-app paste still works', err);
         });
-
-        document.activeElement.blur();
     });
     //added event listener for multiselect icon
     $('#multiSelectButton').on('click', function () {
@@ -378,6 +384,7 @@ export default function startListeners() {
     });
     //added event listener for the drag icon
     $('#dragButton').on('click', function () {
+        releaseToolbarFocus();
         simulationArea.dragMode = !simulationArea.dragMode;
         $(this).toggleClass('active', simulationArea.dragMode);
     });
