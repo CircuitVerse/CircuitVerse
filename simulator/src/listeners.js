@@ -379,6 +379,16 @@ export default function startListeners() {
     //added event listener for multiselect icon
     $('#multiSelectButton').on('click', function () {
         simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
+        if (simulationArea.multiSelectMode) {
+            // Keep the component that was selected before enabling the mode.
+            // Same exclusions and duplicate check as the Shift handler in engine/listeners.
+            const last = simulationArea.lastSelected;
+            if (last && last !== simulationArea.root && last.objectType !== 'Wire'
+                && last.objectType !== 'CircuitElement' && !last.keyDown
+                && !simulationArea.multipleObjectSelections.contains(last)) {
+                simulationArea.multipleObjectSelections.push(last);
+            }
+        }
         updateCanvasSet(true);
         scheduleUpdate(1);
         $(this).toggleClass('active', simulationArea.multiSelectMode);
