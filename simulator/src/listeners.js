@@ -380,12 +380,15 @@ export default function startListeners() {
     $('#multiSelectButton').on('click', function () {
         simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
         if (simulationArea.multiSelectMode) {
-            // Keep the component that was selected before enabling the mode.
-            // Same exclusions and duplicate check as the Shift handler in engine/listeners.
+            // Keep the element selected before the mode was enabled.
+            // Mirrors the Shift-add rules in circuitElement.js update().
             const last = simulationArea.lastSelected;
-            if (last && last !== simulationArea.root && last.objectType !== 'Wire'
-                && last.objectType !== 'CircuitElement' && !last.keyDown
-                && !simulationArea.multipleObjectSelections.contains(last)) {
+            const eligible = last
+                && last !== simulationArea.root
+                && last.objectType !== 'Wire'
+                && last.objectType !== 'CircuitElement'
+                && !last.keyDown;
+            if (eligible && !simulationArea.multipleObjectSelections.contains(last)) {
                 simulationArea.multipleObjectSelections.push(last);
             }
         }
