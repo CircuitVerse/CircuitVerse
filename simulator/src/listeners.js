@@ -507,6 +507,7 @@ export default function startListeners() {
         if (!simulatorHasFocus()) {
             return;
         }
+        simulationArea.shiftDown = e.shiftKey;
 
         // While a quick-panel button has focus, only let it handle its own keys.
         // Escape still clears the selection. Everything else is ignored, so Delete,
@@ -522,7 +523,7 @@ export default function startListeners() {
             return;
         }
 
-        simulationArea.shiftDown = e.shiftKey;
+
         if (e.key == 'Meta' || e.key == 'Control') {
             simulationArea.controlDown = true;
         }
