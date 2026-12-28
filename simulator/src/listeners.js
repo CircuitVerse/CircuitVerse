@@ -22,6 +22,9 @@ import { hideProperties, deleteSelected, uxvar, fullView, createElement, exitFul
 import {
     updateRestrictedElementsList, updateRestrictedElementsInScope, hideRestricted, showRestricted,
 } from './restrictedElementDiv';
+
+import { showMessage } from './utils';
+
 import { removeMiniMap, updatelastMinimapShown } from './minimap';
 import undo from './data/undo';
 import redo from "./data/redo";
@@ -327,12 +330,14 @@ function panStop(e) {
         }
     }
 }
-// Return keyboard focus to the simulator after a toolbar button is used,
-// so shortcuts like Escape, Ctrl+C/V and Delete keep working.
-function releaseToolbarFocus() {
-    if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
-    }
+// Shortcuts work when the page body or a quick-panel button has focus.
+// Toolbar buttons keep focus after use, so keyboard users can keep going.
+function isToolbarFocused() {
+    const el = document.activeElement;
+    return !!(el && el.closest && el.closest('#quick-btn-id'));
+}
+function simulatorHasFocus() {
+    return document.activeElement === document.body || isToolbarFocused();
 }
 export default function startListeners() {
     $('#deleteSelected').on('click', () => {
@@ -355,7 +360,6 @@ export default function startListeners() {
     })
     //added event listener for the copy icon
     $('#copyButton').on('click', () => {
-        releaseToolbarFocus();
         if (verilogModeGet()) return;
         simulationArea.copyList = simulationArea.multipleObjectSelections.slice();
         if (simulationArea.lastSelected && simulationArea.lastSelected !== simulationArea.root && !simulationArea.copyList.contains(simulationArea.lastSelected)) {
@@ -369,22 +373,18 @@ export default function startListeners() {
         localStorage.setItem('clipboardData', textToPutOnClipboard);
         navigator.clipboard.writeText(textToPutOnClipboard).catch((err) => {
             console.warn('Copy: system clipboard unavailable, in-app paste still works', err);
+            showMessage('Copied inside CircuitVerse. Use right-click or the toolbar Paste. Ctrl+V may paste an older selection.');
         });
     });
     //added event listener for multiselect icon
     $('#multiSelectButton').on('click', function () {
-        releaseToolbarFocus();
         simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
-        if (!simulationArea.multiSelectMode) {
-            simulationArea.multipleObjectSelections = [];
-            updateCanvasSet(true);
-            scheduleUpdate(1);
-        }
+        updateCanvasSet(true);
+        scheduleUpdate(1);
         $(this).toggleClass('active', simulationArea.multiSelectMode);
     });
     //added event listener for the drag icon
     $('#dragButton').on('click', function () {
-        releaseToolbarFocus();
         simulationArea.dragMode = !simulationArea.dragMode;
         $(this).toggleClass('active', simulationArea.dragMode);
     });
@@ -481,7 +481,12 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement != document.body) {
+        if (!simulatorHasFocus()) {
+            return;
+        }
+
+        // Let Enter and Space activate a focused toolbar button natively.
+        if (isToolbarFocused() && (e.key === 'Enter' || e.key === ' ')) {
             return;
         }
 
@@ -666,7 +671,7 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement.tagName != 'BODY') {
+        if (!simulatorHasFocus()) {
             return;
         }
 
@@ -703,7 +708,7 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement.tagName != 'BODY') {
+        if (!simulatorHasFocus()) {
             return;
         }
 
@@ -736,7 +741,7 @@ export default function startListeners() {
             return;
         }
 
-        if (document.activeElement.tagName != 'BODY') {
+        if (!simulatorHasFocus()) {
             return;
         }
 
