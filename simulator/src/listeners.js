@@ -367,6 +367,7 @@ export default function startListeners() {
     });
     //added event listener for multiselect icon
     $('#multiSelectButton').on('click', function () {
+        releaseToolbarFocus();
         simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
         if (!simulationArea.multiSelectMode) {
             simulationArea.multipleObjectSelections = [];
