@@ -371,6 +371,8 @@ export default function startListeners() {
         simulationArea.multiSelectMode = !simulationArea.multiSelectMode;
         if (!simulationArea.multiSelectMode) {
             simulationArea.multipleObjectSelections = [];
+            updateCanvasSet(true);
+            scheduleUpdate(1);
         }
         $(this).toggleClass('active', simulationArea.multiSelectMode);
     });
