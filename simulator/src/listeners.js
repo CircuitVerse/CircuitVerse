@@ -370,10 +370,20 @@ export default function startListeners() {
         if (textToPutOnClipboard == undefined) return;
 
         updateRestrictedElementsInScope();
-        localStorage.setItem('clipboardData', textToPutOnClipboard);
+        // Store the in-app copy first, but never let a storage failure block the system clipboard.
+        let storedInApp = true;
+        try {
+            localStorage.setItem('clipboardData', textToPutOnClipboard);
+        } catch (err) {
+            storedInApp = false;
+            console.warn('Copy: in-app clipboard storage failed', err);
+        }
+
         navigator.clipboard.writeText(textToPutOnClipboard).catch((err) => {
-            console.warn('Copy: system clipboard unavailable, in-app paste still works', err);
-            showMessage('Copied inside CircuitVerse. Use right-click or the toolbar Paste. Ctrl+V may paste an older selection.');
+            console.warn('Copy: system clipboard unavailable', err);
+            showMessage(storedInApp
+                ? 'Copied inside CircuitVerse. Use right-click or the toolbar Paste. Ctrl+V may paste an older selection.'
+                : 'Copy failed. Try a smaller selection.');
         });
     });
     //added event listener for multiselect icon
