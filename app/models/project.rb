@@ -44,6 +44,7 @@ class Project < ApplicationRecord
     return all if user.admin?
 
     where.not(project_access_type: "Private")
+         .or(where(project_access_type: nil))
          .or(where(author_id: user.id))
          .or(where(id: Collaboration.where(user_id: user.id).select(:project_id)))
          .or(where(assignment_id: primary_mentor_assignment_ids(user)))

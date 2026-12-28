@@ -110,5 +110,23 @@ RSpec.describe Api::V1::ProjectsController, "#user_favourites", type: :request d
         expect(response.parsed_body["data"].pluck("id")).not_to include(@private_submission.id.to_s)
       end
     end
+
+    context "when a starred standalone project has a nil project_access_type" do
+      let!(:null_access_project) do
+        FactoryBot.create(:project, author: user_two, project_access_type: nil)
+      end
+
+      before do
+        FactoryBot.create(:star, user: user_one, project: null_access_project)
+        token = get_auth_token(user_one)
+        get "/api/v1/users/#{user_one.id}/favourites",
+            headers: { Authorization: "Token #{token}" }, as: :json
+      end
+
+      it "includes the standalone nil-access project in the starrer's own favourites" do
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["data"].pluck("id")).to include(null_access_project.id.to_s)
+      end
+    end
   end
 end
