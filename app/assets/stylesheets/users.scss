@@ -144,6 +144,11 @@
   cursor: pointer;
 }
 
+.password-toggle-btn:focus-visible {
+  outline: 2px solid $primary-green;
+  outline-offset: 2px;
+}
+
 .users-password-input {
   border: 0;
 }
