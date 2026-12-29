@@ -195,6 +195,20 @@ chdir APP_ROOT do
     print_substep "✓ Ruby dependencies already satisfied"
   end
 
+  print_section "Setting Up Git Submodules"
+
+  # Check and initialize submodules (simulator, cv-frontend-vue)
+  if File.exist?('.gitmodules')
+    print_substep "Initializing Git submodules..."
+    system! 'git submodule update --init --recursive'
+  elsif File.directory?('simulator') && File.directory?('cv-frontend-vue')
+    print_substep "✓ Simulator and frontend components found"
+  else
+    print_substep "⚠️  Some project components may be missing"
+    puts "   Make sure you cloned with --recursive flag or run:"
+    puts "   git submodule update --init --recursive"
+  end
+
   print_section "Installing JavaScript Dependencies"
 
   # Main project dependencies
@@ -273,19 +287,8 @@ chdir APP_ROOT do
     end
   end
 
-  print_section "Setting Up Submodules and Additional Components"
+  print_section "Setting Up RSA Keys"
 
-  # Check and initialize submodules (simulator, cv-frontend-vue)
-  if File.exist?('.gitmodules')
-    print_substep "Initializing Git submodules..."
-    system! 'git submodule update --init --recursive'
-  elsif File.directory?('simulator') && File.directory?('cv-frontend-vue')
-    print_substep "✓ Simulator and frontend components found"
-  else
-    print_substep "⚠️  Some project components may be missing"
-    puts "   Make sure you cloned with --recursive flag or run:"
-    puts "   git submodule update --init --recursive"
-  end
   unless File.exist?('config/private.pem') && File.exist?('config/public.pem')
     print_substep "Generating RSA key pairs..."
     system! 'openssl genrsa -out ./config/private.pem 2048'
