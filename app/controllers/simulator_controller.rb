@@ -92,10 +92,12 @@ class SimulatorController < ApplicationController
       return
     end
 
-    # Only now purge old preview and attach new one
-    @project.circuit_preview.purge if @project.circuit_preview.attached?
+    # Only purge old preview when a valid replacement image is provided
     io_image_file = parse_image_data_url(params[:image])
-    attach_circuit_preview(io_image_file)
+    if io_image_file
+      @project.circuit_preview.purge if @project.circuit_preview.attached?
+      attach_circuit_preview(io_image_file)
+    end
 
     @project.save
     @project.project_datum.save
