@@ -55,13 +55,16 @@ services:
         bin/docker/wait_for_setup && \
         bundle exec sidekiq -q default -q mailers
     environment:
-      REDIS_URL: "redis://redis:6379/0"
+      - REDIS_URL=redis://redis:6379/0
+      - SETUP_TIMEOUT
     depends_on:
       - db
       - redis
       - mailcatcher
   solargraph:
     <<: *common_build
+    environment:
+      - SETUP_TIMEOUT
     command: 
       - bash
       - -c
@@ -75,6 +78,7 @@ services:
     environment:
       - NODE_ENV=development
       - RAILS_ENV=development
+      - SETUP_TIMEOUT
     command:
       - bash
       - -c

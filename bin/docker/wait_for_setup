@@ -1,9 +1,51 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -uo pipefail
+
+MARKER="/circuitverse/tmp/setup_complete"
+FAILED_MARKER="/circuitverse/tmp/setup_failed"
+DEFAULT_TIMEOUT=1800
+
+# Use the default only when SETUP_TIMEOUT is unset. An empty value is invalid.
+if [ -z "${SETUP_TIMEOUT+x}" ]; then
+  TIMEOUT="$DEFAULT_TIMEOUT"
+else
+  TIMEOUT="$SETUP_TIMEOUT"
+fi
+
+# SETUP_TIMEOUT must be a positive integer. Zero is rejected, not treated as
+# an immediate timeout.
+case "$TIMEOUT" in
+  ''|*[!0-9]*|0*)
+    echo "Invalid SETUP_TIMEOUT value: '$TIMEOUT'. Use a positive integer number of seconds (for example, 1800)." >&2
+    exit 1
+    ;;
+esac
+if [ "${#TIMEOUT}" -gt 9 ]; then
+  echo "Invalid SETUP_TIMEOUT value: '$TIMEOUT'. The value must be 999999999 seconds or less." >&2
+  exit 1
+fi
 
 # Wait for setup to complete
 sleep 2
-while [ ! -e "/circuitverse/tmp/setup_complete" ]; do
+elapsed=0
+while true; do
+  if [ -e "$FAILED_MARKER" ]; then
+    echo "Docker setup failed: $(cat "$FAILED_MARKER")" >&2
+    exit 1
+  fi
+  if [ -e "$MARKER" ]; then
+    break
+  fi
+  if [ "$elapsed" -ge "$TIMEOUT" ]; then
+    echo "Timed out after ${TIMEOUT}s waiting for Docker setup." >&2
+    echo "The setup did not finish and $MARKER is missing." >&2
+    echo "Helper services stop when this wait fails; rerunning bin/docker/boot alone does not restart them." >&2
+    echo "Wait until the current Docker launcher has finished and exited before you run it again." >&2
+    echo "Then run the launcher again (bin/docker_run on Linux/macOS, bin/docker_run.ps1 on Windows) from the repository root to restart all services and retry setup." >&2
+    exit 1
+  fi
   sleep 1
+  elapsed=$((elapsed + 1))
 done
 # Set bundle path
 bundle config set --local path "/home/vendor/bundle"
