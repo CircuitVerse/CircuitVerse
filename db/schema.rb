@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -542,6 +542,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.index ["assignment_id"], name: "index_projects_on_assignment_id"
     t.index ["author_id"], name: "index_projects_on_author_id"
     t.index ["forked_project_id"], name: "index_projects_on_forked_project_id"
+    t.index ["id"], name: "index_projects_on_id_public_not_forked", order: { id: :desc }, where: "(((project_access_type)::text = 'Public'::text) AND (forked_project_id IS NULL))"
     t.index ["searchable"], name: "index_projects_on_searchable", using: :gin
     t.index ["slug", "author_id"], name: "index_projects_on_slug_and_author_id", unique: true
   end
