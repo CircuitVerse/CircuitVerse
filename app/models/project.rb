@@ -158,13 +158,19 @@ class Project < ApplicationRecord
       errors.add(:project_access_type, "Assignment has to be private")
     end
 
+    def self.profanity_filter
+      @profanity_filter ||= LanguageFilter::Filter.new(matchlist: :profanity)
+    end
+
     def clean_description
-      profanity_filter = LanguageFilter::Filter.new matchlist: :profanity
-      return nil unless profanity_filter.match? description
+      return nil if description.blank?
+
+      pf = self.class.profanity_filter
+      return nil unless pf.match?(description)
 
       errors.add(
         :description,
-        "contains inappropriate language: #{profanity_filter.matched(description).join(', ')}"
+        "contains inappropriate language: #{pf.matched(description).join(', ')}"
       )
     end
 

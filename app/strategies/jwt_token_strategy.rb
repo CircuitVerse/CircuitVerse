@@ -5,21 +5,28 @@ class JwtTokenStrategy < Warden::Strategies::Base
     token.present?
   end
 
+  def store?
+    false
+  end
+
   def authenticate!
-    decoded = JsonWebToken.decode(token)
-    user = User.find(decoded.first["user_id"])
+    payload = JsonWebToken.decode(token).first
+    user = User.find_by(id: payload["user_id"])
     if user
+      env["devise.skip_trackable"] = true
       success!(user)
     else
-      fail!("Invalid")
+      fail!("Invalid token")
     end
-  rescue JWT::DecodeError => e
-    fail!("Unable to decode the token #{e.message}")
+  rescue JWT::ExpiredSignature
+    fail!("Auth token has expired")
+  rescue JWT::DecodeError
+    fail!("Invalid token")
   end
 
   private
 
     def token
-      env["HTTP_AUTHORIZATION"].to_s.remove("Token ")
+      @token ||= env.fetch("HTTP_AUTHORIZATION", "").split.last
     end
 end

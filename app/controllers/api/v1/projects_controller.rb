@@ -45,27 +45,26 @@ class Api::V1::ProjectsController < Api::V1::BaseController
 
   # GET /api/v1/projects
   def index
-    @options[:links] = link_attrs(paginate(@projects), api_v1_projects_url)
-    render json: Api::V1::ProjectSerializer.new(paginate(@projects), @options)
+    if !params.key?(:filter) && params[:sort].to_s.split(",").size <= 1
+      render_page_first_index(api_v1_projects_url)
+    else
+      render_paginated_projects(api_v1_projects_url)
+    end
   end
 
   # GET /api/v1/projects/search?q=:query
   def search
-    base_url = "#{api_v1_projects_search_url}?q=#{params[:q]}"
-    @options[:links] = link_attrs(paginate(@projects), base_url)
-    render json: Api::V1::ProjectSerializer.new(paginate(@projects), @options)
+    render_paginated_projects("#{api_v1_projects_search_url}?q=#{params[:q]}")
   end
 
   # GET /api/v1/users/:id/projects/
   def user_projects
-    @options[:links] = link_attrs(paginate(@projects), projects_api_v1_user_url)
-    render json: Api::V1::ProjectSerializer.new(paginate(@projects), @options)
+    render_paginated_projects(projects_api_v1_user_url)
   end
 
   # GET /api/v1/users/:id/favourites
   def user_favourites
-    @options[:links] = link_attrs(paginate(@projects), favourites_api_v1_user_url)
-    render json: Api::V1::ProjectSerializer.new(paginate(@projects), @options)
+    render_paginated_projects(favourites_api_v1_user_url)
   end
 
   # GET /api/v1/projects/:id/check_edit_access
@@ -147,8 +146,7 @@ class Api::V1::ProjectsController < Api::V1::BaseController
 
   # GET /api/v1/projects/featured
   def featured_circuits
-    @options[:links] = link_attrs(paginate(@projects), api_v1_projects_featured_url)
-    render json: Api::V1::ProjectSerializer.new(paginate(@projects), @options)
+    render_paginated_projects(api_v1_projects_featured_url)
   end
 
   # POST /api/v1/projects/:id/toggle-star
@@ -174,6 +172,86 @@ class Api::V1::ProjectsController < Api::V1::BaseController
   end
 
   private
+
+    def parse_single_sort_sql
+      raw = params[:sort].to_s.strip
+      return ["id", "ASC"] if raw.empty?
+
+      dir = raw.start_with?("-") ? "DESC" : "ASC"
+      col = raw.delete_prefix("-")
+      return ["id", "ASC"] unless %w[view created_at].include?(col)
+
+      [col, dir]
+    end
+
+    def render_page_first_index(base_url)
+      opts = normalized_page_params
+      page = opts[:page]
+      per_page = opts[:per_page]
+      offset = (page - 1) * per_page
+      col, dir = parse_single_sort_sql
+      order_clause = col == "id" ? "id #{dir}" : "#{col} #{dir}, id #{dir}"
+      conn = ActiveRecord::Base.connection
+
+      if current_user.nil?
+        total = Project.open.count
+        page_ids = conn.select_values(
+          "SELECT id FROM projects WHERE project_access_type = 'Public' ORDER BY #{order_clause} LIMIT #{per_page} OFFSET #{offset}"
+        ).map(&:to_i)
+        visible_scope = Project.open
+      else
+        uid = current_user.id.to_i
+        lim = offset + per_page
+        priv_total = Project.where(author_id: uid).where.not(project_access_type: "Public").count
+        total = Project.open.count + priv_total
+        sql = if priv_total.zero?
+          "SELECT id FROM projects WHERE project_access_type = 'Public' ORDER BY #{order_clause} LIMIT #{per_page} OFFSET #{offset}"
+        elsif col == "id"
+          "SELECT id FROM ((SELECT id FROM projects WHERE project_access_type = 'Public' ORDER BY id #{dir} LIMIT #{lim}) "           "UNION ALL (SELECT id FROM projects WHERE author_id = #{uid} AND project_access_type <> 'Public' ORDER BY id #{dir} LIMIT #{lim})) u "           "ORDER BY id #{dir} LIMIT #{per_page} OFFSET #{offset}"
+        else
+          "SELECT id FROM ((SELECT id, #{col} FROM projects WHERE project_access_type = 'Public' ORDER BY #{order_clause} LIMIT #{lim}) "           "UNION ALL (SELECT id, #{col} FROM projects WHERE author_id = #{uid} AND project_access_type <> 'Public' ORDER BY #{order_clause} LIMIT #{lim})) u "           "ORDER BY #{order_clause} LIMIT #{per_page} OFFSET #{offset}"
+        end
+        page_ids = conn.select_values(sql).map(&:to_i)
+        visible_scope = Project.open.or(Project.by(uid))
+      end
+
+      by_id = if page_ids.any?
+        visible_scope.where(id: page_ids)
+                     .includes(:author, :tags, :collaborators, :comment_thread)
+                     .with_attached_circuit_preview
+                     .index_by(&:id)
+      else
+        {}
+      end
+      records = page_ids.filter_map { |id| by_id[id] }
+      paginated = WillPaginate::Collection.create(page, per_page, total) { |pager| pager.replace(records) }
+      if current_user && records.any?
+        project_ids = records.map(&:id)
+        @options[:params][:starred_project_ids] = Star.where(user_id: current_user.id, project_id: project_ids).pluck(:project_id).to_set
+        thread_ids = records.filter_map { |p| p.association(:comment_thread).loaded? ? p.association(:comment_thread).target&.id : p.comment_thread&.id }
+        @options[:params][:subscribed_thread_ids] = thread_ids.any? ? current_user.comment_subscriptions.where(thread_id: thread_ids).pluck(:thread_id).to_set : Set.new
+      end
+      @options[:links] = link_attrs(paginated, base_url)
+      render json: Api::V1::ProjectSerializer.new(paginated, @options)
+    end
+
+    def render_paginated_projects(base_url)
+      rel = if @projects.is_a?(ActiveRecord::Relation)
+        @projects.includes(:author, :tags, :collaborators, :comment_thread).with_attached_circuit_preview
+      else
+        @projects
+      end
+      paginated = paginate(rel)
+      records = paginated.to_a
+      if current_user && records.any?
+        project_ids = records.map(&:id)
+        @options[:params][:starred_project_ids] = Star.where(user_id: current_user.id, project_id: project_ids).pluck(:project_id).to_set
+        thread_ids = records.filter_map { |p| p.association(:comment_thread).loaded? ? p.association(:comment_thread).target&.id : p.comment_thread&.id }
+        @options[:params][:subscribed_thread_ids] = thread_ids.any? ? current_user.comment_subscriptions.where(thread_id: thread_ids).pluck(:thread_id).to_set : Set.new
+      end
+      @options[:links] = link_attrs(paginated, base_url)
+      render json: Api::V1::ProjectSerializer.new(paginated, @options)
+    end
 
     def prepare_project_update
       build_project_datum
@@ -211,8 +289,8 @@ class Api::V1::ProjectsController < Api::V1::BaseController
     end
 
     def build_project_datum
-      @project.build_project_datum unless ProjectDatum.exists?(project_id: @project.id)
-      @project.project_datum.data = sanitize_data(@project, params[:data])
+      datum = @project.project_datum || @project.build_project_datum
+      datum.data = sanitize_data(@project, params[:data])
     end
 
     DATA_URL_PREFIX = "data:image/jpeg;base64,"
@@ -272,7 +350,8 @@ class Api::V1::ProjectsController < Api::V1::BaseController
     end
 
     def search_projects
-      query_params = { q: params[:q], page: params[:page][:number], per_page: params[:page][:size] }
+      opts = normalized_page_params
+      query_params = { q: params[:q], page: opts[:page], per_page: opts[:per_page] }
       @projects = ProjectsQuery.new(query_params, Project.public_and_not_forked).results
     end
 
