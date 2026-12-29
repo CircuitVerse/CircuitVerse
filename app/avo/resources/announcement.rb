@@ -6,10 +6,8 @@ class Avo::Resources::Announcement < Avo::BaseResource
   self.model_class = ::Announcement
   self.search = {
     query: lambda {
-      query.ransack(
-        body_cont: params[:q],
-        m: "or"
-      ).result(distinct: false)
+      term = ActiveRecord::Base.sanitize_sql_like(params[:q].to_s)
+      query.where("body ILIKE ?", "%#{term}%")
     }
   }
 
