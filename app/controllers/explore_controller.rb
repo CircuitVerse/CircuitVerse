@@ -21,13 +21,13 @@ class ExploreController < ApplicationController
     def circuit_of_the_week
       Project
         .joins(:featured_circuit)
-        .includes(:author, :stars)
+        .includes(:author)
         .with_attached_circuit_preview
         .order("featured_circuits.created_at DESC")
         .limit(1)
         .first || Project.open
                          .where(projects: { updated_at: 1.week.ago.. })
-                         .includes(:author, :stars)
+                         .includes(:author)
                          .with_attached_circuit_preview
                          .order(view: :desc, id: :desc)
                          .limit(1)
@@ -36,7 +36,7 @@ class ExploreController < ApplicationController
 
     def editor_picks
       Project.joins(:featured_circuit)
-             .includes(:author, :stars)
+             .includes(:author)
              .with_attached_circuit_preview
              .order("featured_circuits.created_at DESC")
              .limit(EDITOR_PICKS_MAX)
@@ -85,7 +85,7 @@ class ExploreController < ApplicationController
     def recent_base_scope
       Project.select(:id, :author_id, :name, :slug, :view, :description, :stars_count)
              .public_and_not_forked
-             .includes(:author, :stars)
+             .includes(:author)
              .with_attached_circuit_preview
     end
 

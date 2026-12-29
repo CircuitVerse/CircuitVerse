@@ -11,9 +11,10 @@ class Api::V1::CommentsController < Api::V1::BaseController
 
   # GET /api/v1/threads/:thread_id/comments
   def index
-    @comments = @comment_thread.comments
-    @options[:links] = link_attrs(paginate(@comments), api_v1_thread_comments_url)
-    render json: Api::V1::CommentSerializer.new(paginate(@comments), @options)
+    paginated = paginate(@comment_thread.comments.includes(:creator, :editor, :votes_for))
+    paginated.each { |c| c.association(:thread).target = @comment_thread }
+    @options[:links] = link_attrs(paginated, api_v1_thread_comments_url)
+    render json: Api::V1::CommentSerializer.new(paginated, @options)
   end
 
   # POST /api/v1/threads/:thread_id/comments

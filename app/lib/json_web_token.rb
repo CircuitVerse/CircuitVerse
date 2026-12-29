@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 class JsonWebToken
+  # Load matched private/public keypair atomically per process via File.read
+  # so a worker cannot hold mismatched key generations across a file rotation.
+  # Note: key rotation requires restarting Puma workers (or adding JWKS/multi-key verification).
+  def self.keys
+    @keys ||= {
+      private: OpenSSL::PKey::RSA.new(File.read(Rails.root.join("config/private.pem"), encoding: "UTF-8")),
+      public: OpenSSL::PKey::RSA.new(File.read(Rails.root.join("config/public.pem"), encoding: "UTF-8"))
+    }.freeze
+  end
+
   def self.encode(payload)
     payload[:rememberme] ||= true
     payload.reverse_merge!(meta(payload[:rememberme]))
@@ -17,7 +27,6 @@ class JsonWebToken
     }
   end
 
-  # if remember_me is not defined expiration time is set 14 days by default
   def self.expiration_time(remember_me)
     if remember_me
       2.weeks.from_now
@@ -27,10 +36,10 @@ class JsonWebToken
   end
 
   def self.private_key
-    OpenSSL::PKey::RSA.new(File.open(Rails.root.join("config/private.pem"), "r:UTF-8"))
+    keys[:private]
   end
 
   def self.public_key
-    OpenSSL::PKey::RSA.new(File.open(Rails.root.join("config/public.pem"), "r:UTF-8"))
+    keys[:public]
   end
 end

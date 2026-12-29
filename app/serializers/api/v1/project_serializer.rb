@@ -10,6 +10,8 @@ class Api::V1::ProjectSerializer
   attributes :is_starred do |project, params|
     if params[:current_user].nil?
       nil
+    elsif params[:starred_project_ids]
+      params[:starred_project_ids].include?(project.id)
     else
       Star.exists?(user_id: params[:current_user].id, project_id: project.id)
     end
@@ -28,6 +30,8 @@ class Api::V1::ProjectSerializer
   attributes :is_thread_subscribed do |project, params|
     if params[:current_user].nil?
       nil
+    elsif params[:subscribed_thread_ids]
+      params[:subscribed_thread_ids].include?(project.comment_thread.id)
     else
       params[:current_user].comment_subscriptions.exists?(
         thread_id: project.comment_thread.id

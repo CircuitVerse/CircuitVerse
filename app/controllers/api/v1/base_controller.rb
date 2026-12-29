@@ -66,11 +66,25 @@ class Api::V1::BaseController < ActionController::API
     api_error(status: 422, errors: "invalid resource")
   end
 
+  MAX_PER_PAGE = 50
+  MAX_PAGE_NUMBER = 10_000
+
+  def normalized_page_params
+    raw = params.to_unsafe_h["page"]
+    page_hash = raw.is_a?(Hash) ? raw : {}
+    raw_num = page_hash["number"]
+    raw_size = page_hash["size"]
+    page_num = (raw_num.is_a?(String) || raw_num.is_a?(Integer)) ? raw_num.to_i : 1
+    page_num = 1 if page_num < 1
+    per_page = (raw_size.is_a?(String) || raw_size.is_a?(Integer)) ? raw_size.to_i : DEFAULT_PER_PAGE
+    per_page = DEFAULT_PER_PAGE if per_page < 1
+    per_page = MAX_PER_PAGE if per_page > MAX_PER_PAGE
+    { page: page_num, per_page: per_page }
+  end
+
   def paginate(resource)
-    resource.paginate(
-      page: (params.to_unsafe_h.dig("page", "number") || 1).to_i,
-      per_page: (params.to_unsafe_h.dig("page", "size") || DEFAULT_PER_PAGE).to_i
-    )
+    opts = normalized_page_params
+    resource.paginate(page: opts[:page], per_page: opts[:per_page])
   end
 
   def link_attrs(resource, base_url)
