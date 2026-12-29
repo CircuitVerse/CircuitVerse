@@ -2,7 +2,10 @@
 
 module SimulatorHelper
   def parse_image_data_url(data_url)
-    str = data_url[("data:image/jpeg;base64,".length)..]
+    prefix = "data:image/jpeg;base64,"
+    return nil unless data_url.is_a?(String) && data_url.start_with?(prefix)
+
+    str = data_url[prefix.length..]
     return nil if str.to_s.empty?
 
     jpeg = Base64.decode64(str)

@@ -18,10 +18,6 @@ class Api::V1::BaseController < ActionController::API
     api_error(status: 400, errors: "invalid parameters")
   end
 
-  rescue_from Pundit::NotAuthorizedError do
-    unauthorized!
-  end
-
   rescue_from ApplicationPolicy::CustomAuthException do |exception|
     api_error(status: 403, errors: exception.custom_message)
   end

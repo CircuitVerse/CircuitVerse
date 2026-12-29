@@ -13,7 +13,8 @@
   </div>
 
   <div data-comments-target="list">
-    <% comment_thread.comments.order(:created_at).each do |comment| %>
+    <% comment_thread.comments.includes(:creator, :editor, :votes_for).order(:created_at).each do |comment| %>
+      <% comment.association(:thread).target = comment_thread %>
       <%= render partial: "comments/comment", locals: { comment: comment } %>
     <% end %>
   </div>
