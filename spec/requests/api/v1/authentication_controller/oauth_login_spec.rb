@@ -43,6 +43,19 @@ RSpec.describe Api::V1::AuthenticationController, "#oauth_login", type: :request
       end
     end
 
+    context "when the provider returns a server error" do
+      before do
+        stub_request(:get, "https://www.googleapis.com/oauth2/v3/userinfo")
+          .to_return(status: 503)
+        post "/api/v1/oauth/login", params: { access_token: "x", provider: "google" }, as: :json
+      end
+
+      it "return status 502 and should have jsonapi errors" do
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body).to have_jsonapi_errors
+      end
+    end
+
     context "with valid params" do
       before do
         FactoryBot.create(:user, email: "test@test.com")

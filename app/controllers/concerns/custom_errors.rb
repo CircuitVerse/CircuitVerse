@@ -6,4 +6,6 @@ module CustomErrors
   class InvalidOAuthToken < StandardError; end
 
   class UnsupportedOAuthProvider < StandardError; end
+
+  class OAuthProviderUnavailable < StandardError; end
 end

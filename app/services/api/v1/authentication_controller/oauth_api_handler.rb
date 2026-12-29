@@ -24,8 +24,11 @@ class Api::V1::AuthenticationController
       # raise Invalid Access Token exception if status is 4XX
       raise InvalidOAuthToken if @response.status.client_error?
 
-      # returns oauth user profile response if status is 2XX
-      parsed_response if @response.status.success?
+      # raise if the provider returned any other unsuccessful status
+      raise OAuthProviderUnavailable unless @response.status.success?
+
+      # returns oauth user profile response
+      parsed_response
     end
 
     private
