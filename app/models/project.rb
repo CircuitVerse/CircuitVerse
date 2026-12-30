@@ -122,11 +122,8 @@ class Project < ApplicationRecord
   end
 
   def tag_list=(names)
-    self.tags = names.split(",")
-                     .map(&:strip)
-                     .compact_blank
-                     .uniq(&:downcase)
-                     .map { |n| Tag.find_or_create_with_name!(n) }
+    tag_names = names.is_a?(Array) ? names : names.to_s.split(",")
+    self.tags = Tag.find_or_create_all_with_names!(tag_names)
   end
 
   def public?

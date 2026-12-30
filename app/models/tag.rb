@@ -22,4 +22,28 @@ class Tag < ApplicationRecord
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     named(normalized) || raise
   end
+
+  def self.find_or_create_all_with_names!(names)
+    normalized_names = names.map { |n| n.to_s.strip }
+                            .compact_blank
+                            .uniq(&:downcase)
+    return [] if normalized_names.empty?
+
+    existing_by_downcase = where("LOWER(name) IN (?)", normalized_names.map(&:downcase))
+                           .index_by { |tag| tag.name.downcase }
+
+    missing_names = normalized_names.reject { |name| existing_by_downcase.key?(name.downcase) }
+
+    if missing_names.any?
+      now = Time.current
+      insert_all(missing_names.map { |name| { name: name, created_at: now, updated_at: now } }) # rubocop:disable Rails/SkipsModelValidations
+      created_by_downcase = where("LOWER(name) IN (?)", missing_names.map(&:downcase))
+                            .index_by { |tag| tag.name.downcase }
+      existing_by_downcase.merge!(created_by_downcase)
+    end
+
+    normalized_names.map do |name|
+      existing_by_downcase[name.downcase] || find_or_create_with_name!(name)
+    end
+  end
 end

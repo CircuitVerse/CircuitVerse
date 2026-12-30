@@ -55,4 +55,53 @@ RSpec.describe Tag, type: :model do
       expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
     end
   end
+
+  describe ".find_or_create_all_with_names!" do
+    it "returns an empty array for blank or empty inputs" do
+      expect(described_class.find_or_create_all_with_names!([])).to eq([])
+      expect(described_class.find_or_create_all_with_names!(["", "   "])).to eq([])
+    end
+
+    it "fetches existing tags and creates missing ones in batch queries" do
+      alu = described_class.create!(name: "ALU")
+      mux = described_class.create!(name: "MUX")
+
+      select_queries = []
+      counter = lambda do |_name, _start, _finish, _id, payload|
+        next if payload[:name] == "SCHEMA"
+
+        sql = payload[:sql]
+        select_queries << sql if sql.start_with?("SELECT") && sql.include?('"tags"')
+      end
+
+      result = nil
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+        result = described_class.find_or_create_all_with_names!(["alu", "MUX", "decoder", "DECODER"])
+      end
+
+      expect(result.map(&:id)).to contain_exactly(alu.id, mux.id, described_class.named("decoder").id)
+      expect(select_queries.size).to eq(2)
+    end
+
+    it "creates 1, 5, and 10 new tags with constant SELECT query count (<= 2)" do
+      [1, 5, 10].each do |count|
+        tag_names = Array.new(count) { |i| "tag_#{count}_#{i}" }
+        select_queries = []
+        counter = lambda do |_name, _start, _finish, _id, payload|
+          next if payload[:name] == "SCHEMA"
+
+          sql = payload[:sql]
+          select_queries << sql if sql.start_with?("SELECT") && sql.include?('"tags"')
+        end
+
+        result = nil
+        ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+          result = described_class.find_or_create_all_with_names!(tag_names)
+        end
+
+        expect(result.map(&:name)).to eq(tag_names)
+        expect(select_queries.size).to be <= 2
+      end
+    end
+  end
 end
