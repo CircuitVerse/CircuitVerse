@@ -104,5 +104,60 @@ RSpec.describe Project, type: :model do
         end.to change(FeaturedCircuit, :count).by(-1)
       end
     end
+
+    describe "slug uniqueness and friendly_id" do
+      it "generates distinct slugs for projects with the same name across different authors" do
+        other_user = FactoryBot.create(:user)
+        first_project = FactoryBot.create(:project, name: "Shared Circuit", author: @user)
+        second_project = FactoryBot.create(:project, name: "Shared Circuit", author: other_user)
+
+        expect(first_project.slug).to be_present
+        expect(second_project.slug).to be_present
+        expect(second_project.slug).not_to eq(first_project.slug)
+      end
+
+      it "regenerates the slug when the name changes" do
+        project = FactoryBot.create(:project, name: "Initial Name", author: @user)
+        original_slug = project.slug
+
+        project.update!(name: "Updated Name")
+
+        expect(project.slug).not_to eq(original_slug)
+        expect(project.slug).to include("updated-name")
+      end
+
+      it "generates a slug when slug is nil" do
+        project = FactoryBot.create(:project, name: "Nil Slug Project", author: @user)
+        project.slug = nil
+
+        project.save!
+
+        expect(project.slug).to be_present
+      end
+
+      it "validates global uniqueness of slug" do
+        other_user = FactoryBot.create(:user)
+        first_project = FactoryBot.create(:project, name: "Unique Slug Test", author: @user)
+        second_project = FactoryBot.create(:project, name: "Another Name", author: other_user)
+
+        second_project.slug = first_project.slug
+
+        expect(second_project).to be_invalid
+        expect(second_project.errors[:slug]).to include("has already been taken")
+      end
+
+      it "does not run an extra duplicate-slug count query on unchanged name validation" do
+        project = FactoryBot.create(:project, name: "Perf Check", author: @user)
+        queries = []
+        subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+          queries << payload[:sql] unless payload[:name] == "SCHEMA"
+        end
+
+        project.valid?
+        ActiveSupport::Notifications.unsubscribe(subscriber)
+
+        expect(queries.grep(/subquery_for_count/i)).to be_empty
+      end
+    end
   end
 end
