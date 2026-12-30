@@ -3,7 +3,6 @@
  */
 
 import Array from './simulator/src/arrayHelpers';
-import 'codemirror/addon/hint/show-hint';
 
 // This line makes "global.window" the same as "window"
 global.window = window;

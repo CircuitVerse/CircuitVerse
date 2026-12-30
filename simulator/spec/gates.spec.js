@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 
-import CodeMirror from 'codemirror';
 import { setup } from '../src/setup';
 
 import load from '../src/data/load';
@@ -10,10 +9,7 @@ import circuitData from './circuits/gates-circuitdata.json';
 import testData from './testData/gates-testdata.json';
 import { runAll } from '../src/testbench';
 
-jest.mock('codemirror');
-
 describe('Simulator Gates Working', () => {
-    CodeMirror.fromTextArea.mockReturnValueOnce({ setValue: (text) => {} });
     setup();
 
     test('load circuitData', () => {

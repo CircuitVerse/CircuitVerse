@@ -1894,12 +1894,12 @@ canvas {
 
 /*! File Open dialog styles ends here*/
 
-.code-window .CodeMirror {
+.code-window .cm-editor {
     height: calc(100% - 78px);
     overflow: scroll;
 }
 
-.code-window-embed .CodeMirror {
+.code-window-embed .cm-editor {
     height: 100%;
     overflow: scroll;
 }

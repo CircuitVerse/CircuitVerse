@@ -1,30 +1,7 @@
 import { newCircuit, switchCircuit, changeCircuitName } from './circuit'
 import SubCircuit from './subcircuit';
 
-import CodeMirror from 'codemirror/lib/codemirror.js';
-import 'codemirror/lib/codemirror.css';
-
-// Importing CodeMirror themes
-import 'codemirror/theme/3024-day.css';
-import 'codemirror/theme/solarized.css';
-import 'codemirror/theme/elegant.css';
-import 'codemirror/theme/neat.css';
-import 'codemirror/theme/idea.css';
-import 'codemirror/theme/neo.css';
-import 'codemirror/theme/3024-night.css';
-import 'codemirror/theme/blackboard.css';
-import 'codemirror/theme/cobalt.css';
-import 'codemirror/theme/the-matrix.css';
-import 'codemirror/theme/night.css';
-import 'codemirror/theme/monokai.css';
-import 'codemirror/theme/midnight.css';
-
-import 'codemirror/addon/hint/show-hint.css';
-import 'codemirror/mode/verilog/verilog.js';
-import 'codemirror/addon/edit/closebrackets.js';
-import 'codemirror/addon/hint/anyword-hint.js';
-import 'codemirror/addon/hint/show-hint.js';
-import 'codemirror/addon/display/autorefresh.js';
+import { createVerilogEditor } from './codemirrorEditor';
 import { showError, showMessage } from './utils';
 import { showProperties } from './ux';
 
@@ -200,27 +177,15 @@ export default function generateVerilogCircuit(verilogCode, scope = globalScope)
 export function setupCodeMirrorEnvironment() {
     var myTextarea = document.getElementById("codeTextArea");
 
-    CodeMirror.commands.autocomplete = function (cm) {
-        cm.showHint({ hint: CodeMirror.hint.anyword });
+    let initialTheme = localStorage.getItem('verilog-theme');
+    if (!initialTheme) {
+        initialTheme = 'default';
+        localStorage.setItem('verilog-theme', initialTheme);
     }
 
-    editor = CodeMirror.fromTextArea(myTextarea, {
-        mode: "verilog",
-        autoRefresh: true,
-        styleActiveLine: true,
-        lineNumbers: true,
-        autoCloseBrackets: true,
-        smartIndent: true,
-        indentWithTabs: true,
-        extraKeys: { "Ctrl-Space": "autocomplete" }
+    editor = createVerilogEditor(myTextarea, {
+        theme: initialTheme,
     });
-
-    if (!localStorage.getItem('verilog-theme')) {
-        localStorage.setItem('verilog-theme', 'default');
-    } else {
-        const prevtheme = localStorage.getItem('verilog-theme');
-        editor.setOption('theme', prevtheme);
-    }
 
     editor.setValue("// Write Some Verilog Code Here!")
     setTimeout(function () {

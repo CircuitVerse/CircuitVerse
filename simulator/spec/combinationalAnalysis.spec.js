@@ -2,15 +2,12 @@
  * @jest-environment jsdom
  */
 
-import CodeMirror from 'codemirror';
 import { setup } from '../src/setup';
 import { runAll } from '../src/testbench';
 import testData from './testData/gates-testdata.json';
 import { createCombinationalAnalysisPrompt, GenerateCircuit, performCombinationalAnalysis } from '../src/combinationalAnalysis';
 
-jest.mock('codemirror');
 describe('Combinational Analysis Testing', () => {
-    CodeMirror.fromTextArea.mockReturnValueOnce({ setValue: (text) => {} });
     setup();
 
     test('performCombinationalAnalysis function working', () => {

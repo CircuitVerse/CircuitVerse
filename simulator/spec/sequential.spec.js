@@ -2,17 +2,13 @@
  * @jest-environment jsdom
  */
 
-import CodeMirror from 'codemirror';
 import { setup } from '../src/setup';
 import load from '../src/data/load';
 import circuitData from './circuits/sequential-circuitdata.json';
 import testData from './testData/sequential-testdata.json';
 import { runAll } from '../src/testbench';
 
-jest.mock('codemirror');
-
 describe('Simulator Sequential Element Testing', () => {
-    CodeMirror.fromTextArea.mockReturnValueOnce({ setValue: (text) => {} });
     setup();
     test('load circuitData', () => {
         expect(() => load(circuitData)).not.toThrow();
