@@ -42,6 +42,8 @@ class Tag < ApplicationRecord
       existing_by_downcase.merge!(created_by_downcase)
     end
 
-    normalized_names.filter_map { |name| existing_by_downcase[name.downcase] }
+    normalized_names.map do |name|
+      existing_by_downcase[name.downcase] || find_or_create_with_name!(name)
+    end
   end
 end

@@ -127,6 +127,14 @@ RSpec.describe Project, type: :model do
         @project.tag_list = "   ,  "
         expect(@project.tags).to be_empty
       end
+
+      it "accepts an Array of tag names without bracket-wrapping" do
+        @project.tag_list = ["Logic", " Gate "]
+        expect(@project.tags.map(&:name)).to match_array(%w[Logic Gate])
+
+        @project.tag_list = []
+        expect(@project.tags).to be_empty
+      end
     end
   end
 end
