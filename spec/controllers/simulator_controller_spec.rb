@@ -237,5 +237,26 @@ describe SimulatorController, type: :request do
         expect(response).to have_http_status(:forbidden)
       end
     end
+
+    context "when the record does not exist" do
+      let(:missing_id) { @issue_circuit_datum.id + 1 }
+
+      it "returns forbidden for a non-admin without revealing the missing record" do
+        sign_in @user
+        get "/simulator/issue_circuit_data/#{missing_id}"
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "returns forbidden for an unauthenticated user without revealing the missing record" do
+        get "/simulator/issue_circuit_data/#{missing_id}"
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "returns not found for an admin" do
+        sign_in FactoryBot.create(:user, admin: true)
+        get "/simulator/issue_circuit_data/#{missing_id}"
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 end

@@ -103,8 +103,8 @@ class SimulatorController < ApplicationController
   end
 
   def view_issue_circuit_data
+    authorize IssueCircuitDatum, :admin?, policy_class: IssueCircuitDatumPolicy
     issue_circuit_data = IssueCircuitDatum.find(params.expect(:id))
-    authorize issue_circuit_data, :admin?, policy_class: IssueCircuitDatumPolicy
     render plain: issue_circuit_data.data
   end
 
