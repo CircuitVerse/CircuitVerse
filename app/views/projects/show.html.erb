@@ -123,11 +123,17 @@
                   <span><%= t("fork") %></span>
                 <% end %>
               <% end %>
-              <% if @project.stars.exists?(user_id: current_user.id) %>
-                <i id="toggleStarButton" class="fas fa-star btn primary-button  project-button-star-icon ms-0" aria-hidden="true" onclick="toggleStar()"></i>
-              <% else %>
-                <i id="toggleStarButton" class="far fa-star btn primary-button  project-button-star-icon ms-0" aria-hidden="true" onclick="toggleStar()"></i>
-              <% end %>
+              <% starred = @project.stars.exists?(user_id: current_user.id) %>
+              <button
+                type="button"
+                class="btn primary-button project-button-star-icon ms-0"
+                onclick="toggleStar()"
+                aria-label="<%= t(starred ? 'projects.show.unstar_project' : 'projects.show.star_project') %>"
+                aria-pressed="<%= starred %>"
+                data-star-label="<%= t('projects.show.star_project') %>"
+                data-unstar-label="<%= t('projects.show.unstar_project') %>">
+                <i id="toggleStarButton" class="<%= starred ? 'fas' : 'far' %> fa-star" aria-hidden="true"></i>
+              </button>
             </p>
           <% end %>
           <% if policy(@project).author_access? %>
@@ -242,16 +248,22 @@
         xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'))
       },
       success: function (response) {
-        if(response == "1"){
-          document.getElementById('toggleStarButton').classList.remove("fas");
-          document.getElementById('toggleStarButton').classList.add("far");
-          }
-        else{
-          document.getElementById('toggleStarButton').classList.remove("far");
-          document.getElementById('toggleStarButton').classList.add("fas");
-          }
-          document.getElementById("star-count").innerHTML = (response == "1") ? (Number(document.getElementById("star-count").innerHTML)-1) : (Number(document.getElementById("star-count").innerHTML)+1);
-        }
+        const icon = document.getElementById('toggleStarButton');
+        const button = icon.parentElement;
+        const unstarred = response == "1";
+
+        icon.classList.toggle("fas", !unstarred);
+        icon.classList.toggle("far", unstarred);
+        button.setAttribute("aria-pressed", String(!unstarred));
+        button.setAttribute(
+          "aria-label",
+          unstarred ? button.dataset.starLabel : button.dataset.unstarLabel
+        );
+
+        document.getElementById("star-count").innerHTML = unstarred
+          ? Number(document.getElementById("star-count").innerHTML) - 1
+          : Number(document.getElementById("star-count").innerHTML) + 1;
+      }
     });
   }
 </script>

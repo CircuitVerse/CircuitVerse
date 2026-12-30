@@ -34,6 +34,8 @@ en:
       project_collaborator_add: "+ Add a Collaborator"
       copied_to_clipboard: "Copied to Clipboard!"
       collaborators: "Collaborators"
+      star_project: "Star project"
+      unstar_project: "Unstar project"
     search:
       no_result_found: "No Results Found"
     modal:
