@@ -104,5 +104,29 @@ RSpec.describe Project, type: :model do
         end.to change(FeaturedCircuit, :count).by(-1)
       end
     end
+
+    describe "#tag_list=" do
+      before do
+        @project = FactoryBot.create(:project, assignment: @assignment, author: @user)
+      end
+
+      it "assigns existing and new tags with case-insensitive deduplication" do
+        existing = FactoryBot.create(:tag, name: "Logic")
+        @project.tag_list = "logic, Gate, gate,  Adder "
+        expect(@project.tags.map(&:name)).to match_array(%w[Logic Gate Adder])
+        expect(@project.tags).to include(existing)
+      end
+
+      it "handles nil, blank, and empty tag lists" do
+        @project.tag_list = "Logic, Gate"
+        expect(@project.tags.count).to eq(2)
+
+        @project.tag_list = nil
+        expect(@project.tags).to be_empty
+
+        @project.tag_list = "   ,  "
+        expect(@project.tags).to be_empty
+      end
+    end
   end
 end
