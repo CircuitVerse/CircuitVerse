@@ -66,9 +66,12 @@ RSpec.describe Api::V1::AuthenticationController, "#oauth_signup", type: :reques
         post "/api/v1/oauth/signup", params: { access_token: "x", provider: "google" }, as: :json
       end
 
-      it "return status 502 and should have jsonapi errors" do
+      it "returns status 502 with a provider unavailable error" do
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.parsed_body).to have_jsonapi_errors
+        expect(response.parsed_body["errors"]).to eq(
+          [{ "status" => 502, "title" => "OAuth provider is unavailable",
+             "detail" => "OAuth provider is unavailable" }]
+        )
       end
     end
 
