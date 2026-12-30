@@ -59,6 +59,22 @@ RSpec.describe Api::V1::AuthenticationController, "#oauth_signup", type: :reques
       end
     end
 
+    context "when the provider returns a server error" do
+      before do
+        stub_request(:get, "https://www.googleapis.com/oauth2/v3/userinfo")
+          .to_return(status: 503)
+        post "/api/v1/oauth/signup", params: { access_token: "x", provider: "google" }, as: :json
+      end
+
+      it "returns status 502 with a provider unavailable error" do
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body["errors"]).to eq(
+          [{ "status" => 502, "title" => "OAuth provider is unavailable",
+             "detail" => "OAuth provider is unavailable" }]
+        )
+      end
+    end
+
     context "with valid params" do
       before do
         post "/api/v1/oauth/signup", params: oauth_params, as: :json

@@ -34,6 +34,10 @@ class Api::V1::BaseController < ActionController::API
     api_error(status: 404, errors: "OAuth provider not supported")
   end
 
+  rescue_from OAuthProviderUnavailable do
+    api_error(status: 502, errors: "OAuth provider is unavailable")
+  end
+
   rescue_from ActiveRecord::RecordNotFound do
     api_error(status: 404, errors: "resource not found!")
   end
