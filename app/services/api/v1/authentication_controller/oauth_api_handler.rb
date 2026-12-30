@@ -29,25 +29,30 @@ class Api::V1::AuthenticationController
 
       # returns oauth user profile response
       parsed_response
+    rescue HTTP::Error
+      raise OAuthProviderUnavailable
     end
 
     private
 
       def google_user
         # @type [HTTP::Response]
-        @response = HTTP.auth("Bearer #{@access_token}")
+        @response = HTTP.timeout(10)
+                        .auth("Bearer #{@access_token}")
                         .get("https://www.googleapis.com/oauth2/v3/userinfo")
       end
 
       def facebook_user
         # @type [HTTP::Response]
-        @response = HTTP.get("https://graph.facebook.com/v2.12/me" \
+        @response = HTTP.timeout(10)
+                        .get("https://graph.facebook.com/v2.12/me" \
                              "?fields=name,email&access_token=#{@access_token}")
       end
 
       def github_user
         # @type [HTTP::Response]
-        @response = HTTP.auth("token #{@access_token}")
+        @response = HTTP.timeout(10)
+                        .auth("token #{@access_token}")
                         .get("https://api.github.com/user")
       end
 
