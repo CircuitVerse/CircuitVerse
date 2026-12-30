@@ -128,9 +128,10 @@
                 type="button"
                 class="btn primary-button project-button-star-icon ms-0"
                 onclick="toggleStar()"
-                aria-label="<%= starred ? 'Unstar project' : 'Star project' %>"
+                aria-label="<%= t(starred ? 'projects.show.unstar_project' : 'projects.show.star_project') %>"
                 aria-pressed="<%= starred %>"
-              >
+                data-star-label="<%= t('projects.show.star_project') %>"
+                data-unstar-label="<%= t('projects.show.unstar_project') %>">
                 <i id="toggleStarButton" class="<%= starred ? 'fas' : 'far' %> fa-star" aria-hidden="true"></i>
               </button>
             </p>
@@ -254,7 +255,10 @@
         icon.classList.toggle("fas", !unstarred);
         icon.classList.toggle("far", unstarred);
         button.setAttribute("aria-pressed", String(!unstarred));
-        button.setAttribute("aria-label", unstarred ? "Star project" : "Unstar project");
+        button.setAttribute(
+          "aria-label",
+          unstarred ? button.dataset.starLabel : button.dataset.unstarLabel
+        );
 
         document.getElementById("star-count").innerHTML = unstarred
           ? Number(document.getElementById("star-count").innerHTML) - 1
