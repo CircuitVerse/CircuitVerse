@@ -20,6 +20,8 @@ class Api::V1::CollaboratorsController < Api::V1::BaseController
 
   # POST /api/v1/projects/:project_id/collaborators
   def create
+    return api_error(status: 422, errors: "emails must be a string") unless params[:emails].is_a?(String)
+
     mails_handler = MailsHandler.new(params[:emails], @project, current_user)
     # parse mails as valid or invalid
     mails_handler.parse

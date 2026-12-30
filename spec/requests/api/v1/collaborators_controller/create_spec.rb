@@ -70,6 +70,19 @@ RSpec.describe Api::V1::CollaboratorsController, "#create", type: :request do
       end
     end
 
+    context "when emails is missing" do
+      before do
+        token = get_auth_token(author)
+        post "/api/v1/projects/#{project.id}/collaborators/",
+             headers: { Authorization: "Token #{token}" }, as: :json
+      end
+
+      it "returns status unprocessable entity" do
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body).to have_jsonapi_errors
+      end
+    end
+
     def create_params
       {
         emails: "#{user.email}, existing@test.com, invalid, #{author.email}"
