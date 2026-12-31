@@ -3,27 +3,63 @@ name: Codespaces Test
 on:
   pull_request:
     paths:
-      - ".devcontainer/*"
+      - ".devcontainer/**"
+      - ".github/workflows/codespaces.yml"
+      - "bin/dev"
+      - "Procfile.dev"
+      - "config/database.docker.yml"
 
 jobs:
   test-config:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
-
-      - name: Build Docker Image
-        run: docker build .devcontainer/
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Lint Shell Scripts
         run: |
           sudo apt-get install -y shellcheck
-          shellcheck .devcontainer/boot.sh
-          shellcheck .devcontainer/setup.sh
+          shellcheck .devcontainer/boot.sh .devcontainer/setup.sh bin/dev
 
       - name: Validate devcontainer.json
         run: jq . < .devcontainer/devcontainer.json
 
       - name: Validate docker-compose.yml
         run: docker compose -f .devcontainer/docker-compose.yml config
+
+      - name: Build and set up Dev Container
+        run: |
+          docker compose -f .devcontainer/docker-compose.yml up -d --build
+          docker compose -f .devcontainer/docker-compose.yml exec -T -w /workspaces/CircuitVerse web bash .devcontainer/setup.sh
+
+      - name: Verify Ruby and frontend tests run inside container
+        run: |
+          docker compose -f .devcontainer/docker-compose.yml exec -T -w /workspaces/CircuitVerse web bash -lc '
+            set -e
+            RAILS_ENV=test bundle exec rails runner "exit(ActiveRecord::Base.connection.current_database == \"circuitverse_test\" ? 0 : 1)"
+            bundle exec rspec spec/models/group_member_spec.rb
+            yarn test simulator/spec/bitConvertor.spec.js
+          '
+
+      - name: Boot app and smoke test port 3000
+        run: |
+          docker compose -f .devcontainer/docker-compose.yml exec -T -w /workspaces/CircuitVerse web bash .devcontainer/boot.sh
+          docker compose -f .devcontainer/docker-compose.yml exec -d -w /workspaces/CircuitVerse web bash -c "rm -f tmp/pids/server.pid && ./bin/dev > /tmp/dev.log 2>&1"
+          for _ in $(seq 1 40); do
+            if docker compose -f .devcontainer/docker-compose.yml exec -T web ruby -rnet/http -e 'res = Net::HTTP.get_response(URI("http://127.0.0.1:3000/")); exit((200..399).cover?(res.code.to_i) ? 0 : 1)' 2>/dev/null; then
+              echo "Web service responded on port 3000"
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "Web service did not respond on port 3000"
+          docker compose -f .devcontainer/docker-compose.yml exec -T -w /workspaces/CircuitVerse web bash -c "tail -n 100 /tmp/dev.log 2>/dev/null || true; tail -n 100 log/development.log 2>/dev/null || true"
+          exit 1
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f .devcontainer/docker-compose.yml down -v

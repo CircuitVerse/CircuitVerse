@@ -28,10 +28,10 @@
       "label": "Application",
       "onAutoForward": "notify"
     },
-    "8025": {
+    "mailcatcher:8025": {
       "label": "Mailpit",
       "onAutoForward": "silent"
     }
   },
-  "forwardPorts": [3000, 8025]
+  "forwardPorts": [3000, "mailcatcher:8025"]
 }

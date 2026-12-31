@@ -6,6 +6,8 @@ RUN apt-get update -qq \
     build-essential git pkg-config cmake \
     libpq-dev postgresql-client \
     libvips imagemagick shared-mime-info \
+    libyaml-dev zlib1g-dev libzstd-dev \
+    libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev \
     yosys \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*

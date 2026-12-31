@@ -10,7 +10,7 @@ if [[ "$DOCKER_ENVIRONMENT" == "true" && "$DEV_CONTAINER" != "true" ]]; then
   echo "Running in docker environment"
   bundle exec rdbg --nonstop --open --host 0.0.0.0 --port 3001 -c -- bundle exec rails s -p 3000 -b '0.0.0.0'
   # Kill the server process if it is still running
-  (kill -INT $(cat tmp/pids/server.pid)) >/dev/null 2>&1
+  (kill -INT "$(cat tmp/pids/server.pid)") >/dev/null 2>&1
   echo -e "\n\n${RED}Server Stopped ${NO_COLOR}"
   echo -e "${GREEN}You are inside the container\nRun -${NO_COLOR}"
   echo -e "  ${GREEN} bin/dev ${NO_COLOR} : to start the server again"
@@ -25,6 +25,9 @@ else
   if [[ "$1" == "chrome_debug" ]]; then
     echo "Starting foreman with Procfile.chrome.dev..."
     foreman start -f Procfile.chrome.dev
+  elif [[ "$DEV_CONTAINER" == "true" ]]; then
+    echo "Starting foreman with Procfile.dev (using external mailcatcher service)..."
+    foreman start -f Procfile.dev -m web=1,js=1,css=1,worker=1
   else
     echo "Starting foreman with Procfile.dev..."
     foreman start -f Procfile.dev
