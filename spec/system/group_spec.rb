@@ -87,6 +87,15 @@ describe "Group management", type: :system do
     )
   end
 
+  it "lists the primary mentor in the mentors section" do
+    visit "/groups/#{group.id}"
+
+    within("#group-mentors-list") do
+      expect(page).to have_text(primary_mentor.name)
+    end
+    expect(page).not_to have_text("There are no mentors in this group")
+  end
+
   it "removes mentor" do
     add_user_to_group_as_mentor
     visit "/groups/#{group.id}"

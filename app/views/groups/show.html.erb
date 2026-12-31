@@ -53,10 +53,7 @@
     </button>
   <% end %>
 </div>
-<% if @group.group_members.mentor.blank? %>
-  <span class="null-text"><%= t("groups.show.no_mentors_html") %></span>
-<% end %>
-<div class="row">
+<div class="row" id="group-mentors-list">
   <%= render partial: "group_mentors", locals: { group: @group } %>
 </div>
 <hr>
