@@ -39,8 +39,13 @@ class GroupMembersController < ApplicationController
     is_mentor = group_member_params[:mentor] == "true" if group_member_params[:mentor]
     group_member_emails = group_member_params[:emails].grep(Devise.email_regexp)
 
-    present_members = User.where(id: @group.group_members.pluck(:user_id)).pluck(:email)
-    newly_added = group_member_emails - present_members - [current_user&.email]
+    present_members = if is_mentor
+                        User.where(id: @group.group_members.mentor.pluck(:user_id)).pluck(:email)
+                      else
+                        User.where(id: @group.group_members.pluck(:user_id)).pluck(:email)
+                      end
+    excluded_emails = [current_user&.email, @group.primary_mentor.email].compact
+    newly_added = group_member_emails - present_members - excluded_emails
     newly_added.each do |email|
       email = email.strip
       user = User.find_by(email: email)
@@ -49,7 +54,9 @@ class GroupMembersController < ApplicationController
         # @group.pending_invitations.create(email:email)
       else
         ActiveRecord::Base.transaction do
-          GroupMember.where(group_id: @group.id, user_id: user.id, mentor: is_mentor).first_or_create!
+          group_member = @group.group_members.find_or_initialize_by(user_id: user.id)
+          group_member.mentor = true if is_mentor
+          group_member.save!
           @group.add_member_to_organization(user)
 
           # group_member = @group.group_members.new

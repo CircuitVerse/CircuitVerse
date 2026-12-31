@@ -34,6 +34,61 @@ describe GroupMembersController, type: :request do
       end
     end
 
+    context "when adding an existing member as a mentor" do
+      it "promotes the existing member without creating a duplicate" do
+        member = FactoryBot.create(:user)
+        group_member = FactoryBot.create(:group_member, user: member, group: @group, mentor: false)
+        promote_params = {
+          group_member: {
+            group_id: @group.id,
+            mentor: "true",
+            emails: [member.email]
+          }
+        }
+
+        expect do
+          post group_members_path, params: promote_params
+        end.not_to change(GroupMember, :count)
+        expect(group_member.reload.mentor).to be(true)
+      end
+    end
+
+    context "when adding an existing mentor as a mentor" do
+      it "does not create a duplicate group member" do
+        mentor = FactoryBot.create(:user)
+        FactoryBot.create(:group_member, user: mentor, group: @group, mentor: true)
+        duplicate_params = {
+          group_member: {
+            group_id: @group.id,
+            mentor: "true",
+            emails: [mentor.email]
+          }
+        }
+
+        expect do
+          post group_members_path, params: duplicate_params
+        end.not_to change(GroupMember, :count)
+      end
+    end
+
+    context "when adding an existing mentor as a member" do
+      it "does not demote the existing mentor" do
+        mentor = FactoryBot.create(:user)
+        group_member = FactoryBot.create(:group_member, user: mentor, group: @group, mentor: true)
+        demote_params = {
+          group_member: {
+            group_id: @group.id,
+            emails: [mentor.email]
+          }
+        }
+
+        expect do
+          post group_members_path, params: demote_params
+        end.not_to change(GroupMember, :count)
+        expect(group_member.reload.mentor).to be(true)
+      end
+    end
+
     context "when a mentor is logged in" do
       it "throws unauthorized error" do
         sign_in_group_mentor(@group)

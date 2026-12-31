@@ -1,30 +1,33 @@
-<% group.group_members.mentor.each do |member| %>
+<% mentors = [group.primary_mentor] + group.group_members.mentor.includes(:user).map(&:user) %>
+<% mentors.uniq(&:id).each do |mentor| %>
+  <% is_primary_mentor = mentor.id == group.primary_mentor_id %>
+  <% group_member = is_primary_mentor ? nil : group.group_members.find_by(user_id: mentor.id) %>
   <div class="<%= membersCardViewerContainer(group) %>">
     <div class="<%= membersCardViewer(group) %>">
       <div class="row">
         <div class="<%= membersCardViewerDetail(group) %>">
         <span class="groups-members-card-avatar">
-        <% if member.user.profile_picture.present? %>
-        <%= link_to image_tag(member.user.profile_picture.url, alt: member.user.name, title: "#{member.user.name}\n#{member.user.email}"), user_path(member.user.id) %>        <% else %>
+        <% if mentor.profile_picture.present? %>
+        <%= link_to image_tag(mentor.profile_picture.url, alt: mentor.name, title: "#{mentor.name}\n#{mentor.email}"), user_path(mentor.id) %>        <% else %>
         <i class="fa fa-user"></i>
         <% end %>
         </span>
           <div class="groups-members-card-name-container">
-            <span class="tooltiptext"><%= member.user.name %></span>
-            <%= link_to member.user.name, member.user, class: "groups-members-card-name", title: "view profile of #{member.user.name}" %>
+            <span class="tooltiptext"><%= mentor.name %></span>
+            <%= link_to mentor.name, mentor, class: "groups-members-card-name", title: "view profile of #{mentor.name}" %>
           </div>
           <% if policy(group).admin_access? %>
-            <p class="groups-members-card-email" title="<%= member.user.email %>"><%= member.user.email %></p>
+            <p class="groups-members-card-email" title="<%= mentor.email %>"><%= mentor.email %></p>
           <% end %>
         </div>
-        <% if policy(group).admin_access? %>
+        <% if policy(group).admin_access? && group_member %>
           <div class="group-member-button-container">
             <div class="groups-mentor-card-mini-buttons">
-              <%= link_to "#", data: { bs_toggle: "modal", bs_target: "#deletememberModal", currentgroupmember: GroupMember.find_by(user_id: member.user.id, group_id: group.id).id }, class: "mini-button groups-delete-mini-button" do %>
+              <%= link_to "#", data: { bs_toggle: "modal", bs_target: "#deletememberModal", currentgroupmember: group_member.id }, class: "mini-button groups-delete-mini-button" do %>
                 <%= image_tag("svgs/deleteGroup.svg", alt: "Remove Member") %>
                 <span><%= t("remove") %></span>
               <% end %>
-              <%= link_to "#", data: { bs_toggle: "modal", bs_target: "#demote-member-modal", currentgroupmember: GroupMember.find_by(user_id: member.user.id, group_id: group.id).id }, class: "mini-button groups-reopen-mini-button" do %>
+              <%= link_to "#", data: { bs_toggle: "modal", bs_target: "#demote-member-modal", currentgroupmember: group_member.id }, class: "mini-button groups-reopen-mini-button" do %>
                 <%= image_tag("svgs/editGroup.svg", alt: "Make mentor") %>
                 <span><%= t("groups.make_member") %></span>
               <% end %>
