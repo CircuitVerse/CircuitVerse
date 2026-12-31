@@ -2,10 +2,29 @@
 
 set -e
 
-if [ "${*}" == "./bin/rails server -b 0.0.0.0 -p 3000" ]; then
-  if [ -f /usr/src/app/tmp/pids/server.pid ]; then
+# Generate or restore JWT keys at runtime
+# Check if we have valid keys already (from Kamal secrets, base64 encoded)
+if [ -n "$JWT_PRIVATE_KEY" ] && [ -n "$JWT_PUBLIC_KEY" ]; then
+  # Decode base64 encoded PEM keys
+  echo "$JWT_PRIVATE_KEY" | base64 -d > /rails/config/private.pem
+  echo "$JWT_PUBLIC_KEY" | base64 -d > /rails/config/public.pem
+  chmod 600 /rails/config/private.pem
+  chmod 644 /rails/config/public.pem
+else
+  # Generate new keys if not provided (first deploy or missing secrets)
+  if [ ! -f /rails/config/private.pem ] || [ ! -f /rails/config/public.pem ]; then
+    openssl genrsa -out /rails/config/private.pem 2048
+    openssl rsa -in /rails/config/private.pem -pubout -out /rails/config/public.pem
+    chmod 600 /rails/config/private.pem
+    chmod 644 /rails/config/public.pem
+  fi
+fi
+
+# Run migrations when starting the web server (via Thruster or directly)
+if [[ "${*}" == *"./bin/rails server"* ]] || [[ "${*}" == *"./bin/thrust"* ]]; then
+  if [ -f /rails/tmp/pids/server.pid ]; then
     echo "Remove server pid"
-	rm /usr/src/app/tmp/pids/server.pid
+    rm /rails/tmp/pids/server.pid
   fi
   echo "Running Migrations"
   ./bin/rails db:prepare
