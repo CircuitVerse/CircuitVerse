@@ -1,4 +1,4 @@
-FROM ruby:4.0.10
+FROM ruby:4.1.0
 
 # Args
 ARG NON_ROOT_USER_ID
