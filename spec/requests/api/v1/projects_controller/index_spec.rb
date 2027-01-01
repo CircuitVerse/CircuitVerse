@@ -91,5 +91,17 @@ RSpec.describe Api::V1::ProjectsController, "#index", type: :request do
         expect(response.parsed_body["data"].length).to eq(2)
       end
     end
+
+    context "when paginating with other query parameters" do
+      before do
+        FactoryBot.create_list(:project, 3, project_access_type: "Public")
+        get "/api/v1/projects?page[number]=1&page[size]=2&sort=-view"
+      end
+
+      it "keeps them in the pagination links" do
+        next_link = CGI.unescape(response.parsed_body["links"]["next"])
+        expect(next_link).to include("page[number]=2", "page[size]=2", "sort=-view")
+      end
+    end
   end
 end

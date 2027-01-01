@@ -51,8 +51,7 @@ class Api::V1::ProjectsController < Api::V1::BaseController
 
   # GET /api/v1/projects/search?q=:query
   def search
-    base_url = "#{api_v1_projects_search_url}?q=#{params[:q]}"
-    @options[:links] = link_attrs(paginate(@projects), base_url)
+    @options[:links] = link_attrs(paginate(@projects), api_v1_projects_search_url)
     render json: Api::V1::ProjectSerializer.new(paginate(@projects), @options)
   end
 

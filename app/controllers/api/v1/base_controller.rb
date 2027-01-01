@@ -91,7 +91,9 @@ class Api::V1::BaseController < ActionController::API
   private
 
     def paginated_url(base_url, page)
-      separator = base_url.index("?").nil? ? "?" : "&"
-      "#{base_url}#{separator}page[number]=#{page}" if page
+      return unless page
+
+      query = request.query_parameters.deep_merge("page" => { "number" => page })
+      "#{base_url}?#{query.to_query}"
     end
 end
