@@ -284,8 +284,7 @@ async function generateImageForOnline() {
     // Ensure image is approximately 700 x 440
     var ratio = 1.6
     if(verilogModeGet()) {
-        var node = document.getElementsByClassName('CodeMirror')[0];
-        // var node = document.getElementsByClassName('CodeMirror')[0];
+        var node = document.getElementsByClassName('cm-editor')[0];
         var prevHeight = $(node).css('height');
         var prevWidth = $(node).css('width');
         var baseWidth = 500;

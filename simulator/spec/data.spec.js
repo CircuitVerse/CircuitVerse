@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 
-import CodeMirror from 'codemirror';
 import { setup } from '../src/setup';
 import load from '../src/data/load';
 import gatesCircuitData from './circuits/gates-circuitdata.json';
@@ -20,10 +19,7 @@ import {
 } from '../src/data/project';
 import createSaveAsImgPrompt from '../src/data/saveImage';
 
-jest.mock('codemirror');
-
 describe('Data dir Testing', () => {
-    CodeMirror.fromTextArea.mockReturnValueOnce({ setValue: (text) => {} });
     window.confirm = jest.fn(() => true);
     setup();
 
