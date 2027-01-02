@@ -7,6 +7,7 @@ import {
     createVerilogEditor,
     getVerilogThemeExtension,
 } from '../src/codemirrorEditor';
+import { shortcut } from '../src/hotkey_binder/model/shortcuts.plugin';
 
 describe('CodeMirror 6 Verilog editor adapter', () => {
     let container;
@@ -107,5 +108,42 @@ describe('CodeMirror 6 Verilog editor adapter', () => {
         expect(textarea.style.display).toBe('');
         expect(container.querySelector('.cm-editor')).toBeNull();
         editor = null;
+    });
+
+    test('shortcut guard ignores keydown events originating inside contenteditable editor', () => {
+        editor = createVerilogEditor(textarea, { value: 'module a(); endmodule' });
+        const handler = jest.fn();
+        shortcut.add('Shift+N', handler);
+
+        try {
+            const contentEl = editor.dom.querySelector('.cm-content');
+            expect(contentEl).not.toBeNull();
+            Object.defineProperty(contentEl, 'isContentEditable', {
+                value: true,
+                configurable: true,
+            });
+
+            const editorEvent = new KeyboardEvent('keydown', {
+                key: 'N',
+                keyCode: 78,
+                shiftKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+            contentEl.dispatchEvent(editorEvent);
+            expect(handler).not.toHaveBeenCalled();
+
+            const outsideEvent = new KeyboardEvent('keydown', {
+                key: 'N',
+                keyCode: 78,
+                shiftKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+            document.body.dispatchEvent(outsideEvent);
+            expect(handler).toHaveBeenCalledTimes(1);
+        } finally {
+            shortcut.remove('Shift+N');
+        }
     });
 });
